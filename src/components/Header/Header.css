@@ -1,0 +1,267 @@
+/* ================================ */
+/* HEADER STYLES */
+/* ================================ */
+
+/* Header Top - Navigation */
+.header-top {
+  background: linear-gradient(180deg, #0097cf 0%, #0086ba 100%);
+  padding: 0;
+  position: relative;
+  z-index: 100;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(10px);
+}
+
+.header-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 40px;
+  height: 70px;
+}
+
+/* Main Navigation */
+.main-nav {
+  display: flex;
+  gap: 45px;
+  align-items: center;
+  flex: 1;
+}
+
+.main-nav a {
+  color: rgba(255, 255, 255, 0.95);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 15px;
+  transition: all 0.5s cubic-bezier(0.15, 0.5, 0.3, 1);
+  position: relative;
+  padding: 25px 0;
+  display: flex;
+  align-items: center;
+  height: 70px;
+}
+
+.main-nav a::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  height: 3px;
+  background: white;
+  transition: width 0.5s cubic-bezier(0.15, 0.5, 0.3, 1);
+  border-radius: 2px;
+}
+
+.main-nav a:hover::after,
+.main-nav a.active::after {
+  width: 100%;
+}
+
+.main-nav a:hover {
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.main-nav a.active {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Header Sub - Auth Buttons */
+.header-sub {
+  position: absolute;
+  right: 40px;
+  top: 0;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  z-index: 101;
+}
+
+.header-sub-inner {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  height: 100%;
+}
+
+/* Button Styles */
+.btn.login {
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 10px 24px;
+  border-radius: 25px;
+  font-weight: 500;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(10px);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  height: 40px;
+}
+
+.btn.login:hover {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-2px);
+}
+
+.btn.login:active {
+  transform: translateY(0);
+}
+
+.btn.register {
+  background: white;
+  color: #0097cf;
+  border: none;
+  padding: 10px 24px;
+  border-radius: 25px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  height: 40px;
+}
+
+.btn.register:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+
+.btn.register:active {
+  transform: translateY(0);
+}
+
+/* ================================ */
+/* RESPONSIVE */
+/* ================================ */
+
+@media (max-width: 1200px) {
+  .header-inner {
+    padding: 0 30px;
+  }
+
+  .main-nav {
+    gap: 35px;
+  }
+
+  .main-nav a {
+    font-size: 14px;
+  }
+
+  .header-sub {
+    right: 30px;
+  }
+}
+
+@media (max-width: 992px) {
+  .header-inner {
+    padding: 0 25px;
+  }
+
+  .main-nav {
+    gap: 25px;
+  }
+
+  .main-nav a {
+    font-size: 13px;
+  }
+
+  .btn.login,
+  .btn.register {
+    padding: 8px 20px;
+    font-size: 13px;
+    height: 36px;
+  }
+
+  .header-sub {
+    right: 25px;
+  }
+}
+
+@media (max-width: 768px) {
+  .header-inner {
+    padding: 0 20px;
+  }
+
+  .main-nav {
+    gap: 15px;
+  }
+
+  .main-nav a {
+    font-size: 12px;
+    padding: 20px 0;
+    height: 60px;
+  }
+
+  .main-nav a::after {
+    height: 2px;
+  }
+
+  .btn.login,
+  .btn.register {
+    padding: 8px 16px;
+    font-size: 12px;
+    height: 34px;
+  }
+
+  .header-sub {
+    right: 20px;
+    height: 60px;
+  }
+
+  .header-top {
+    height: 60px;
+  }
+
+  .header-inner {
+    height: 60px;
+  }
+}
+
+@media (max-width: 576px) {
+  .header-inner {
+    padding: 0 15px;
+    height: 50px;
+  }
+
+  .main-nav {
+    gap: 10px;
+  }
+
+  .main-nav a {
+    font-size: 11px;
+    padding: 15px 0;
+    height: 50px;
+  }
+
+  .btn.login,
+  .btn.register {
+    padding: 6px 12px;
+    font-size: 11px;
+    height: 32px;
+  }
+
+  .header-sub {
+    right: 15px;
+    height: 50px;
+  }
+
+  .header-top {
+    height: 50px;
+  }
+}
