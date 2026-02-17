@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import NewsFeed from "../../components/News/News";
 
 /**
@@ -6,6 +7,8 @@ import NewsFeed from "../../components/News/News";
  * Kazakhstan flag colors: Blue & Yellow
  */
 export default function Home() {
+  const { t } = useTranslation();
+
   const [scrollY, setScrollY] = useState(0);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
@@ -51,32 +54,43 @@ export default function Home() {
     <>
       {/* HERO SECTION 1 - PARALLAX HERO */}
       <section className="hero-parallax hero-1" data-reveal>
-        <div 
-          className="parallax-bg" 
+        <div
+          className="parallax-bg"
           style={{ transform: `translateY(${scrollY * 0.8}px)` }}
         ></div>
+
         <div className="parallax-elements">
-          <div 
+          <div
             className="float-element elem-1"
-            style={{ transform: `translateY(${scrollY * 0.6}px) translateX(${(mousePos.x - window.innerWidth / 2) * 0.05}px)` }}
+            style={{
+              transform: `translateY(${scrollY * 0.6}px) translateX(${
+                (mousePos.x - window.innerWidth / 2) * 0.05
+              }px)`,
+            }}
           ></div>
-          <div 
+          <div
             className="float-element elem-2"
-            style={{ transform: `translateY(${scrollY * 0.7}px) translateX(${(mousePos.x - window.innerWidth / 2) * 0.08}px)` }}
+            style={{
+              transform: `translateY(${scrollY * 0.7}px) translateX(${
+                (mousePos.x - window.innerWidth / 2) * 0.08
+              }px)`,
+            }}
           ></div>
-          <div 
+          <div
             className="float-element elem-3"
-            style={{ transform: `translateY(${scrollY * 0.4}px) translateX(${(mousePos.x - window.innerWidth / 2) * 0.04}px)` }}
+            style={{
+              transform: `translateY(${scrollY * 0.4}px) translateX(${
+                (mousePos.x - window.innerWidth / 2) * 0.04
+              }px)`,
+            }}
           ></div>
         </div>
 
         <div className="hero-content-parallax">
           <h1 className="hero-title">
-            Платформа <span className="accent-yellow">ЦУР</span>
+            {t("home.platformAlt")} <span className="accent-yellow">{t("home.title2")}</span>
           </h1>
-          <p className="hero-subtitle">
-            Мониторинг показателей устойчивого развития
-          </p>
+          <p className="hero-subtitle">{t("home.subtitle")}</p>
         </div>
       </section>
 
@@ -85,23 +99,26 @@ export default function Home() {
         <div className="stats-grid">
           <div className="stat-card" data-reveal>
             <div className="stat-number">17</div>
-            <p className="stat-label">Целей ООН</p>
+            <p className="stat-label">{t("home.statGoals")}</p>
             <div className="stat-accent"></div>
           </div>
+
           <div className="stat-card" data-reveal>
             <div className="stat-number">169</div>
-            <p className="stat-label">Показателей</p>
+            <p className="stat-label">{t("home.statIndicators")}</p>
             <div className="stat-accent"></div>
           </div>
+
           <div className="stat-card" data-reveal>
             <div className="stat-number">2030</div>
-            <p className="stat-label">Срок достижения</p>
+            <p className="stat-label">{t("home.statDeadline")}</p>
             <div className="stat-accent"></div>
           </div>
+
           <div className="stat-image" data-reveal>
-            <img 
-              src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=500&h=500&fit=crop" 
-              alt="Данные"
+            <img
+              src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=500&h=500&fit=crop"
+              alt={t("home.dataAlt")}
             />
           </div>
         </div>
@@ -109,25 +126,27 @@ export default function Home() {
 
       {/* PARALLAX SECTION 2 - THREE PILLARS WITH ANIMATION */}
       <section className="pillars-parallax" data-reveal>
-        <h2 className="section-title-dark">Три направления развития</h2>
+        <h2 className="section-title-dark">{t("home.threePillars")}</h2>
 
         <div className="pillars-animated">
           <div className="pillar-card pillar-1" data-reveal>
             <div className="pillar-icon">💰</div>
-            <h3>Экономика</h3>
-            <p>Устойчивый рост и инновации для будущего</p>
+            <h3>{t("home.economy")}</h3>
+            <p>{t("home.economyDesc")}</p>
             <div className="pillar-accent pillar-accent-1"></div>
           </div>
+
           <div className="pillar-card pillar-2" data-reveal>
             <div className="pillar-icon">🌱</div>
-            <h3>Экология</h3>
-            <p>Сохранение природных ресурсов планеты</p>
+            <h3>{t("home.ecology")}</h3>
+            <p>{t("home.ecologyDesc")}</p>
             <div className="pillar-accent pillar-accent-2"></div>
           </div>
+
           <div className="pillar-card pillar-3" data-reveal>
             <div className="pillar-icon">👥</div>
-            <h3>Общество</h3>
-            <p>Социальная справедливость и благополучие</p>
+            <h3>{t("home.society")}</h3>
+            <p>{t("home.societyDesc")}</p>
             <div className="pillar-accent pillar-accent-3"></div>
           </div>
         </div>
@@ -135,27 +154,25 @@ export default function Home() {
 
       {/* SPLIT SECTION - TEXT + IMAGE WITH PARALLAX */}
       <section className="split-parallax" data-reveal>
-        <div 
+        <div
           className="split-image"
           style={{ backgroundPosition: `center ${scrollY * 0.6}px` }}
         >
           <div className="split-overlay"></div>
-          <img 
+          <img
             src="https://images.unsplash.com/photo-1552664730-d307ca884978?w=800&h=600&fit=crop"
-            alt="Платформа"
+            alt={t("home.platformAlt")}
           />
         </div>
+
         <div className="split-content">
           <div className="split-text" data-reveal>
-            <h2>О платформе</h2>
-            <p>
-              Единая система мониторинга для государства, бизнеса и общества. 
-              Аналитика, показатели и инструменты для долгосрочного развития.
-            </p>
+            <h2>{t("home.aboutTitle")}</h2>
+            <p>{t("home.aboutDesc")}</p>
             <ul className="features-list">
-              <li>Реальные данные в реальном времени</li>
-              <li>Аналитика и прогнозирование</li>
-              <li>Интерактивные дашборды</li>
+              <li>{t("home.feature1")}</li>
+              <li>{t("home.feature2")}</li>
+              <li>{t("home.feature3")}</li>
             </ul>
           </div>
         </div>
@@ -164,28 +181,31 @@ export default function Home() {
       {/* FEATURES ANIMATION SECTION */}
       <section className="features-animate" data-reveal>
         <div className="container">
-          <h2 className="section-title">Ключевые возможности</h2>
+          <h2 className="section-title">{t("home.keyFeatures")}</h2>
 
           <div className="features-showcase">
             <div className="feature-showcase-card" data-reveal>
               <div className="feature-showcase-icon">📊</div>
-              <h3>Аналитика в реальном времени</h3>
-              <p>Доступ к актуальной информации о показателях</p>
+              <h3>{t("home.rtAnalytics")}</h3>
+              <p>{t("home.rtAnalyticsDesc")}</p>
             </div>
+
             <div className="feature-showcase-card" data-reveal>
               <div className="feature-showcase-icon">🎯</div>
-              <h3>Отслеживание целей</h3>
-              <p>Мониторинг прогресса достижения ЦУР</p>
+              <h3>{t("home.goalTracking")}</h3>
+              <p>{t("home.goalTrackingDesc")}</p>
             </div>
+
             <div className="feature-showcase-card" data-reveal>
               <div className="feature-showcase-icon">📈</div>
-              <h3>Визуализация данных</h3>
-              <p>Интерактивные графики и диаграммы</p>
+              <h3>{t("home.dataViz")}</h3>
+              <p>{t("home.dataVizDesc")}</p>
             </div>
+
             <div className="feature-showcase-card" data-reveal>
               <div className="feature-showcase-icon">🤝</div>
-              <h3>Сотрудничество</h3>
-              <p>Платформа для совместной работы</p>
+              <h3>{t("home.collab")}</h3>
+              <p>{t("home.collabDesc")}</p>
             </div>
           </div>
         </div>
@@ -194,31 +214,37 @@ export default function Home() {
       {/* DATA FLOW SECTION WITH ANIMATION */}
       <section className="flow-animate" data-reveal>
         <div className="container">
-          <h2 className="section-title">Процесс данных</h2>
+          <h2 className="section-title">{t("home.dataFlow")}</h2>
 
           <div className="flow-steps">
             <div className="flow-step" data-reveal>
               <div className="flow-number">01</div>
-              <h3>Сбор</h3>
-              <p>Сбор и валидация данных</p>
+              <h3>{t("home.stepCollect")}</h3>
+              <p>{t("home.stepCollectDesc")}</p>
             </div>
+
             <div className="flow-arrow"></div>
+
             <div className="flow-step" data-reveal>
               <div className="flow-number">02</div>
-              <h3>Анализ</h3>
-              <p>Аналитическая обработка</p>
+              <h3>{t("home.stepAnalyze")}</h3>
+              <p>{t("home.stepAnalyzeDesc")}</p>
             </div>
+
             <div className="flow-arrow"></div>
+
             <div className="flow-step" data-reveal>
               <div className="flow-number">03</div>
-              <h3>Визуализация</h3>
-              <p>Представление данных</p>
+              <h3>{t("home.stepVisualize")}</h3>
+              <p>{t("home.stepVisualizeDesc")}</p>
             </div>
+
             <div className="flow-arrow"></div>
+
             <div className="flow-step" data-reveal>
               <div className="flow-number">04</div>
-              <h3>Действие</h3>
-              <p>Принятие решений</p>
+              <h3>{t("home.stepAct")}</h3>
+              <p>{t("home.stepActDesc")}</p>
             </div>
           </div>
         </div>
@@ -234,9 +260,9 @@ export default function Home() {
       {/* CTA SECTION - MODERN GRADIENT */}
       <section className="cta-modern" data-reveal>
         <div className="cta-content">
-          <h2>Начните мониторинг прямо сейчас</h2>
-          <p>Присоединитесь к платформе устойчивого развития</p>
-          <button className="cta-button">Начать сейчас</button>
+          <h2>{t("home.ctaTitle")}</h2>
+          <p>{t("home.ctaDesc")}</p>
+          <button className="cta-button">{t("home.ctaBtn")}</button>
         </div>
         <div className="cta-glow"></div>
       </section>

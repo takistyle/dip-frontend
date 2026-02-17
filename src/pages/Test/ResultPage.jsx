@@ -1,139 +1,188 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  ResponsiveContainer,
+} from "recharts";
+import { resultApi } from "../../api/client"; // проверь путь
 import "./ResultPage.css";
 
 export default function ResultPage() {
-  const navigate = useNavigate();
-  const { state } = useLocation();
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const percent = state?.percent || 0;
-  const date = new Date().toLocaleDateString("ru-RU");
+  const fetchResult = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await resultApi.getResult(); // /api/solve/
+      setData(res);
+    } catch (err) {
+      setError(err?.message || "Ошибка загрузки результата");
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  // Симуляция данных по показателям
-  const indicators = [
-    { name: "P1", value: 85 },
-    { name: "P2", value: 92 },
-    { name: "P3", value: 78 },
-    { name: "P4", value: 88 },
-    { name: "P5", value: 65 },
-  ];
+  useEffect(() => {
+    fetchResult();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // Если percent не передан через навигацию — вычислим средний по показателям
-  let computedPercent = state?.percent;
-  if (!computedPercent) {
-    const sum = indicators.reduce((s, i) => s + i.value, 0);
-    computedPercent = Math.round(sum / indicators.length);
+  // Собираем общий chartData по индексам (P1..Pn)
+  const chartData = useMemo(() => {
+    const inc = data?.increasing || [];
+    const wave = data?.wave || [];
+    const dec = data?.decreasing || [];
+
+    const n = Math.max(inc.length, wave.length, dec.length);
+
+    return Array.from({ length: n }, (_, i) => ({
+      name: `P${i + 1}`,
+      increasing: inc[i] ?? null,
+      wave: wave[i] ?? null,
+      decreasing: dec[i] ?? null,
+    }));
+  }, [data]);
+
+  // Среднее по всем значениям всех линий
+  const avg = useMemo(() => {
+    if (!data) return 0;
+
+    const all = [
+      ...(data.increasing || []),
+      ...(data.wave || []),
+      ...(data.decreasing || []),
+    ].map((x) => Number(x)).filter((x) => Number.isFinite(x));
+
+    if (all.length === 0) return 0;
+    const sum = all.reduce((a, b) => a + b, 0);
+    return Math.round(sum / all.length);
+  }, [data]);
+
+  const count = useMemo(() => chartData.length, [chartData]);
+
+  const level = useMemo(() => {
+    if (avg >= 75) return { label: "Высокий", hint: "Сильные практики уже внедрены. Удерживайте темп и масштабируйте." };
+    if (avg >= 45) return { label: "Средний", hint: "Есть хороший фундамент. Уточните приоритеты и закрепите процессы." };
+    return { label: "Низкий", hint: "Рекомендуется начать с базовых политик и измерения показателей." };
+  }, [avg]);
+
+  if (loading) {
+    return (
+      <div className="result-wrapper">
+        <div className="result-card">
+          <div className="result-header">
+            <div>
+              <h1 className="result-title">Результаты тестирования</h1>
+              <p className="result-subtitle">Загружаем данные…</p>
+            </div>
+          </div>
+
+          <div className="result-skeleton">
+            <div className="sk-line" />
+            <div className="sk-box" />
+            <div className="sk-line" />
+            <div className="sk-line short" />
+          </div>
+        </div>
+      </div>
+    );
   }
 
-  let conclusion = "На основе рассчитанных показателей можно определить текущее состояние бизнеса и зоны роста.";
-  let recommendation = "Успех не за горами.";
-  let statusClass = "bad";
+  if (error) {
+    return (
+      <div className="result-wrapper">
+        <div className="result-card">
+          <div className="result-header">
+            <div>
+              <h1 className="result-title">Результаты тестирования</h1>
+              <p className="result-subtitle">Не удалось загрузить данные</p>
+            </div>
+            <button className="result-btn" onClick={fetchResult}>Обновить</button>
+          </div>
 
-  if (computedPercent >= 70) {
-    statusClass = "good";
-    conclusion = "Высокие показатели свидетельствуют об эффективности текущей стратегии развития.";
-    recommendation = "Продолжайте в том же направлении и укрепляйте достигнутые результаты.";
-  } else if (computedPercent >= 40) {
-    statusClass = "medium";
-    conclusion = "Показатели находятся на среднем уровне с потенциалом для улучшения.";
-    recommendation = "Сосредоточьте внимание на критических областях развития.";
+          <div className="result-error">{error}</div>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="result-wrapper">
-      <div className="result-header">
-        <h1 className="result-header-title">Результаты тестирования</h1>
-        <p className="result-header-date">Дата: {date}</p>
-      </div>
+      <div className="result-card">
+        <div className="result-header">
+          <div>
+            <h1 className="result-title">Результаты тестирования</h1>
+            <p className="result-subtitle">
+              Дата: {new Date().toLocaleDateString()} • Средний уровень: <b>{avg}%</b> • {level.label}
+            </p>
+          </div>
 
-      <div className="result-container">
-        <div className={`result-score ${statusClass}`}>
-          <div className="score-number">{computedPercent}%</div>
-          <div className="score-text">
-            {statusClass === "good" ? "Хорошо" : statusClass === "medium" ? "Средне" : "Низко"}
+          <button className="result-btn" onClick={fetchResult}>Обновить</button>
+        </div>
+
+        <div className="result-grid">
+          <div className="result-section">
+            <h3 className="section-title">Общий вывод</h3>
+            <div className="section-box">
+              <div className="pill">{level.label}</div>
+              <div className="section-text">{level.hint}</div>
+            </div>
+          </div>
+
+          <div className="result-section">
+            <h3 className="section-title">Рекомендация</h3>
+            <div className="section-box">
+              <ul className="reco-list">
+                <li>{data?.phrase || "—"}</li>
+              </ul>
+            </div>
           </div>
         </div>
-        {/* Общий вывод */}
-        <section className="result-section">
-          <h2 className="section-title">Общий вывод</h2>
-          <div className="section-content conclusion-box">
-            <p>{conclusion}</p>
+
+        <div className="result-section chart-section">
+          <h3 className="section-title">Уровень по каждому показателю</h3>
+
+          <div className="chart-box">
+            <ResponsiveContainer width="100%" height={320}>
+              <LineChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis domain={[0, 100]} />
+                <Tooltip />
+                {/* 3 линии (цвета не задаю — но recharts может дефолтно не красить, тогда зададим) */}
+                <Line type="monotone" dataKey="increasing" strokeWidth={3} dot={{ r: 4 }} />
+                <Line type="monotone" dataKey="wave" strokeWidth={3} dot={{ r: 4 }} />
+                <Line type="monotone" dataKey="decreasing" strokeWidth={3} dot={{ r: 4 }} />
+              </LineChart>
+            </ResponsiveContainer>
           </div>
-        </section>
 
-        {/* Уровень по каждому показателю */}
-        <section className="result-section">
-          <h2 className="section-title">Уровень по каждому показателю</h2>
-          <div className="section-content chart-box">
-            <svg viewBox="0 0 350 200" className="chart-svg" role="img" aria-label="График показателей">
-              {/* Grid */}
-              <line x1="40" y1="160" x2="340" y2="160" className="grid-line" />
-              <line x1="40" y1="130" x2="340" y2="130" className="grid-line" />
-              <line x1="40" y1="100" x2="340" y2="100" className="grid-line" />
-              <line x1="40" y1="70" x2="340" y2="70" className="grid-line" />
-              <line x1="40" y1="40" x2="340" y2="40" className="grid-line" />
-
-              {/* Y-axis labels */}
-              <text x="30" y="165" className="chart-label">0</text>
-              <text x="20" y="135" className="chart-label">25</text>
-              <text x="20" y="105" className="chart-label">50</text>
-              <text x="20" y="75" className="chart-label">75</text>
-              <text x="20" y="45" className="chart-label">100</text>
-
-              {/* Dynamic line */}
-              {(() => {
-                const gap = 50;
-                const startX = 70;
-                const points = indicators.map((ind, i) => `${startX + i * gap},${160 - (ind.value * 120) / 100}`).join(" ");
-                return <polyline points={points} className="chart-line" />;
-              })()}
-
-              {/* Points with tooltips */}
-              {indicators.map((ind, i) => {
-                const x = 70 + i * 50;
-                const y = 160 - (ind.value * 120) / 100;
-                return (
-                  <g key={i}>
-                    <circle cx={x} cy={y} r="5" className="chart-point">
-                      <title>{`${ind.name}: ${ind.value}%`}</title>
-                    </circle>
-                  </g>
-                );
-              })}
-
-              {/* X-axis labels */}
-              {indicators.map((ind, i) => (
-                <text key={i} x={70 + i * 50} y="184" className="chart-label">
-                  {ind.name}
-                </text>
-              ))}
-            </svg>
+          <div className="meta-row">
+            <div className="meta-item">
+              <span className="meta-label">Кол-во показателей</span>
+              <span className="meta-value">{count}</span>
+            </div>
+            <div className="meta-item">
+              <span className="meta-label">Среднее значение</span>
+              <span className="meta-value">{avg}%</span>
+            </div>
           </div>
-        </section>
 
-        {/* Рекомендация */}
-        <section className="result-section">
-          <h2 className="section-title">Рекомендация</h2>
-          <div className="section-content recommendation-box">
-            <ul className="recommendation-list">
-              <li>{recommendation}</li>
-            </ul>
+          <div className="legend-note">
+            Линии: increasing / wave / decreasing
           </div>
-        </section>
+        </div>
 
-        {/* Кнопки действия */}
-        <div className="result-actions">
-          <button
-            className="result-btn retry"
-            onClick={() => navigate("/test")}
-          >
-            Пройти заново
-          </button>
-          <button
-            className="result-btn profile"
-            onClick={() => navigate("/profile")}
-          >
-            В профиль
-          </button>
+        <div className="result-footer-note">
+          * Данные получены из API (8010) по endpoint <code>/api/solve/</code>.
         </div>
       </div>
     </div>
