@@ -215,3 +215,28 @@
     padding: 8px 10px;
   }
 }
+.login-error {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(180, 35, 24, 0.06);
+  border: 1px solid rgba(180, 35, 24, 0.18);
+  color: #b42318;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.auth-link .link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #2ba84e;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.auth-link .link-button:hover {
+  color: #229640;
+}

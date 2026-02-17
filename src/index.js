@@ -4,6 +4,8 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./app/App";
 import { AuthProvider } from "./context/AuthContext";
 import "./styles/global.css";
+import "./i18n";
+
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 

@@ -1,56 +1,71 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import "./Login.css";
 
 export default function Login() {
-  const [form, setForm] = useState({ email: "", password: "" });
+  const { t } = useTranslation();
+
+  const [form, setForm] = useState({ username: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
+
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
   const { login } = useAuth();
 
   const handleChange = (e) => {
+    setError("");
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
   const togglePassword = () => setShowPassword(!showPassword);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+    setLoading(true);
 
-    // ⬇️ Интеграция с нашим AuthContext
-    login({
-      email: form.email,
-    });
+    try {
+      await login({
+        username: form.username,
+        password: form.password,
+      });
 
-    navigate("/profile");
+      navigate("/profile");
+    } catch (err) {
+      setError(t("login.invalid"));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="login-wrapper">
       <div className="login-card">
-        <h1 className="login-title">Вход в систему</h1>
+        <h1 className="login-title">{t("login.title")}</h1>
 
         <form className="login-form" onSubmit={handleSubmit}>
           <label>
-            Логин
+            {t("login.loginLabel")}
             <input
-              type="email"
-              name="email"
-              placeholder="Введите почту"
-              value={form.email}
+              type="text"
+              name="username"
+              placeholder={t("login.emailPlaceholder")}
+              value={form.username}
               onChange={handleChange}
               required
             />
           </label>
 
           <label>
-            Пароль
+            {t("login.passwordLabel")}
             <input
               type={showPassword ? "text" : "password"}
               name="password"
-              placeholder="Введите пароль"
+              placeholder={t("login.passwordPlaceholder")}
               value={form.password}
               onChange={handleChange}
               required
@@ -63,16 +78,25 @@ export default function Login() {
               checked={showPassword}
               onChange={togglePassword}
             />
-            Показать пароль
+            {t("login.showPassword")}
           </label>
 
-          <button type="submit" className="login-btn">
-            Войти
+          {error && <div className="login-error">{error}</div>}
+
+          <button type="submit" className="login-btn" disabled={loading}>
+           {loading ? t("login.loading") : t("login.submit")}
           </button>
         </form>
 
         <p className="auth-link">
-          Нет аккаунта? <a onClick={() => navigate("/register")}>Зарегистрироваться</a>
+          {t("login.noAccount")}{" "}
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => navigate("/register")}
+          >
+            {t("login.toRegister")}
+          </button>
         </p>
       </div>
     </div>

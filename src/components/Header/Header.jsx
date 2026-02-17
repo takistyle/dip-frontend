@@ -1,42 +1,57 @@
 import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useTranslation } from "react-i18next";
 import "./Header.css";
 
 /**
  * Header Component - Navigation and Authentication
- * Displays main navigation menu and login/register buttons
  */
 export default function Header() {
   const { user, logout } = useAuth();
+  const { t, i18n } = useTranslation();
+
+  const changeLanguage = (lng) => {
+    i18n.changeLanguage(lng);
+  };
 
   return (
     <header className="header-top">
       <div className="header-inner">
+
         {/* Main Navigation Menu */}
         <nav className="main-nav">
-          <NavLink to="/">О проекте</NavLink>
-          <NavLink to="/indicators">Показатели</NavLink>
-          <NavLink to="/dashboard">Дашборд</NavLink>
-          <NavLink to="/test">Тестирование</NavLink>
-          <NavLink to="/reports">Отчёты</NavLink>
-          {user && <NavLink to="/profile">Профиль</NavLink>}
+          <NavLink to="/">{t("header.about")}</NavLink>
+          <NavLink to="/indicators">{t("header.indicators")}</NavLink>
+          <NavLink to="/dashboard">{t("header.dashboard")}</NavLink>
+          <NavLink to="/test">{t("header.testing")}</NavLink>
+          <NavLink to="/reports">{t("header.reports")}</NavLink>
+          {user && <NavLink to="/profile">{t("header.profile")}</NavLink>}
         </nav>
 
-        {/* Auth Buttons */}
+        {/* Right Side */}
         <div className="header-sub">
           <div className="header-sub-inner">
+
+            {/* Language Switcher */}
+            <div className="lang-switcher">
+              <button onClick={() => changeLanguage("ru")}>RU</button>
+              <button onClick={() => changeLanguage("en")}>EN</button>
+              <button onClick={() => changeLanguage("kz")}>KZ</button>
+            </div>
+
+            {/* Auth Buttons */}
             {!user ? (
               <>
                 <Link to="/login" className="btn login">
-                  Войти
+                  {t("header.login")}
                 </Link>
                 <Link to="/register" className="btn register">
-                  Зарегистрироваться
+                  {t("header.register")}
                 </Link>
               </>
             ) : (
               <button className="btn login" onClick={logout}>
-                Выйти
+                {t("header.logout")}
               </button>
             )}
           </div>
