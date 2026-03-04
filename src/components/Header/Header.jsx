@@ -14,6 +14,8 @@ export default function Header() {
     i18n.changeLanguage(lng);
   };
 
+  const currentLang = i18n.language?.slice(0, 2);
+
   return (
     <header className="header-top">
       <div className="header-inner">
@@ -34,10 +36,18 @@ export default function Header() {
 
             {/* Language Switcher */}
             <div className="lang-switcher">
-              <button onClick={() => changeLanguage("ru")}>RU</button>
-              <button onClick={() => changeLanguage("en")}>EN</button>
-              <button onClick={() => changeLanguage("kz")}>KZ</button>
+              {["ru", "en", "kz"].map((lng) => (
+                <button
+                  key={lng}
+                  onClick={() => changeLanguage(lng)}
+                  className={`lang-btn${currentLang === lng ? " lang-btn--active" : ""}`}
+                >
+                  {lng.toUpperCase()}
+                </button>
+              ))}
             </div>
+
+            <div className="header-divider" />
 
             {/* Auth Buttons */}
             {!user ? (

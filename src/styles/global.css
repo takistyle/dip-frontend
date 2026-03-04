@@ -9,9 +9,7 @@
   --border: #e5e7eb;
 }
 
-/* ================================ */
-/* BASE STYLES */
-/* ================================ */
+/* base */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -53,9 +51,7 @@ body, #root {
   margin: 0 auto;
 }
 
-/* ================================ */
-/* REVEAL ANIMATIONS */
-/* ================================ */
+/* reveal */
 [data-reveal] {
   opacity: 0;
   transform: translateY(80px) scale(0.95);
@@ -69,18 +65,7 @@ body, #root {
   transform: translateY(0) scale(1);
 }
 
-/* ================================ */
-/* HEADER */
-/* ================================ */
-.header-top {
-  position: sticky;
-  top: 0;
-  z-index: 1000;
-}
-
-/* ================================ */
-/* HERO PARALLAX 1 */
-/* ================================ */
+/* hero */
 .hero-parallax {
   height: 100vh;
   display: flex;
@@ -227,9 +212,7 @@ body, #root {
   }
 }
 
-/* ================================ */
-/* PARALLAX STATS SECTION */
-/* ================================ */
+/* stats */
 .parallax-stats {
   padding: 120px 0;
   background: linear-gradient(135deg, var(--dark-bg) 0%, #f0f5ff 100%);
@@ -313,13 +296,7 @@ body, #root {
   border-radius: 3px;
 }
 
-.stat-image {
-  display: none;
-}
-
-/* ================================ */
-/* PILLARS PARALLAX */
-/* ================================ */
+/* pillars */
 .pillars-parallax {
   padding: 120px 0;
   background: linear-gradient(180deg, var(--dark-bg) 0%, #ffffff 100%);
@@ -340,16 +317,7 @@ body, #root {
   z-index: 0;
 }
 
-.section-title-dark {
-  font-size: 72px;
-  font-weight: 850;
-  text-align: center;
-  color: var(--text-dark);
-  margin-bottom: 80px;
-  letter-spacing: -2px;
-  position: relative;
-  z-index: 1;
-}
+
 
 .pillars-animated {
   display: grid;
@@ -402,13 +370,7 @@ body, #root {
   line-height: 1.6;
 }
 
-.pillar-accent {
-  display: none;
-}
-
-/* ================================ */
-/* SPLIT PARALLAX SECTION */
-/* ================================ */
+/* split */
 .split-parallax {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -464,24 +426,13 @@ body, #root {
   color: var(--text-light);
   line-height: 1.8;
   margin-bottom: 30px;
-  animation: splitTextReveal 1.2s cubic-bezier(0.15, 0.5, 0.3, 1) 0.2s both;
+  animation: subtitleReveal 1.2s cubic-bezier(0.15, 0.5, 0.3, 1) 0.2s both;
 }
 
 @keyframes splitTitleReveal {
   from {
     opacity: 0;
     transform: translateY(40px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes splitTextReveal {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
   }
   to {
     opacity: 1;
@@ -524,9 +475,7 @@ body, #root {
   transform: translateX(6px) scaleX(1.3);
 }
 
-/* ================================ */
-/* FEATURES SHOWCASE */
-/* ================================ */
+/* features */
 .features-animate {
   padding: 120px 0;
   background: linear-gradient(180deg, var(--dark-bg) 0%, #f5e8ff 100%);
@@ -562,15 +511,15 @@ body, #root {
   pointer-events: none;
 }
 
-.section-title {
+.section-title, .section-title-dark {
   font-size: 72px;
   font-weight: 850;
   text-align: center;
   color: var(--text-dark);
   margin-bottom: 80px;
+  letter-spacing: -2px;
   position: relative;
   z-index: 1;
-  letter-spacing: -2px;
 }
 
 .features-showcase {
@@ -623,9 +572,7 @@ body, #root {
   line-height: 1.6;
 }
 
-/* ================================ */
-/* FLOW ANIMATION */
-/* ================================ */
+/* flow */
 .flow-animate {
   padding: 120px 0;
   background: linear-gradient(135deg, var(--dark-bg) 0%, #fff5e6 100%);
@@ -730,15 +677,9 @@ body, #root {
   border-bottom: 5px solid transparent;
 }
 
-/* ================================ */
-/* NEWS SECTION */
-/* ================================ */
+/* news */
 .news-section {
   padding: 120px 0;
-  background: var(--dark-bg);
-}
-
-.news {
   background: var(--dark-bg);
   position: relative;
 }
@@ -778,11 +719,6 @@ body, #root {
   grid-template-columns: 2fr 1fr;
   gap: 40px;
 }
-
-/* ================================ */
-/* NEWS SIDE BANNERS */
-/* ================================ */
-/* site banners removed */
 
 .news-main {
   display: grid;
@@ -913,9 +849,7 @@ body, #root {
   overflow: hidden;
 }
 
-/* ================================ */
-/* CTA MODERN */
-/* ================================ */
+/* cta */
 .cta-modern {
   padding: 150px 40px;
   background: linear-gradient(135deg, var(--blue-kz) 0%, var(--yellow-kz) 100%);
@@ -964,7 +898,7 @@ body, #root {
   color: white;
   margin-bottom: 20px;
   letter-spacing: -3px;
-  animation: ctaTitleReveal 1.4s cubic-bezier(0.15, 0.5, 0.3, 1) both;
+  animation: splitTitleReveal 1.4s cubic-bezier(0.15, 0.5, 0.3, 1) both;
 }
 
 .cta-modern p {
@@ -973,29 +907,7 @@ body, #root {
   max-width: 700px;
   margin: 0 auto 40px;
   font-weight: 400;
-  animation: ctaSubtitleReveal 1.2s cubic-bezier(0.15, 0.5, 0.3, 1) 0.2s both;
-}
-
-@keyframes ctaTitleReveal {
-  from {
-    opacity: 0;
-    transform: translateY(40px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes ctaSubtitleReveal {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  animation: subtitleReveal 1.2s cubic-bezier(0.15, 0.5, 0.3, 1) 0.2s both;
 }
 
 .cta-button {
@@ -1032,19 +944,7 @@ body, #root {
   pointer-events: none;
 }
 
-/* ================================ */
-/* FOOTER */
-/* ================================ */
-.footer {
-  background: linear-gradient(180deg, var(--blue-kz) 0%, #1e5a8e 100%);
-  padding: 50px 0 30px;
-  margin-top: 0;
-  color: white;
-}
-
-/* ================================ */
-/* RESPONSIVE */
-/* ================================ */
+/* responsive */
 @media (max-width: 1200px) {
   .hero-title {
     font-size: 80px;
