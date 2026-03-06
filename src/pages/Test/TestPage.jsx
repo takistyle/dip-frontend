@@ -1,91 +1,193 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import questions from "../../data/questions.json";
 import "./TestPage.css";
+
+// Graduated sizes and colors for 5-option Likert scale
+// Index 0 = score 1 (lowest), index 4 = score 5 (highest)
+const BUBBLE_CONFIG = [
+  { size: 66, borderColor: "#c0392b", fillColor: "rgba(192,57,43,0.12)", selectedFill: "rgba(192,57,43,0.18)", glow: "rgba(192,57,43,0.25)" },
+  { size: 52, borderColor: "#e67e22", fillColor: "rgba(230,126,34,0.10)", selectedFill: "rgba(230,126,34,0.18)", glow: "rgba(230,126,34,0.2)" },
+  { size: 38, borderColor: "#95a5a6", fillColor: "rgba(149,165,166,0.08)", selectedFill: "rgba(149,165,166,0.18)", glow: "rgba(149,165,166,0.2)" },
+  { size: 52, borderColor: "#2e86c1", fillColor: "rgba(46,134,193,0.10)", selectedFill: "rgba(46,134,193,0.18)", glow: "rgba(46,134,193,0.2)" },
+  { size: 66, borderColor: "#1a5fa8", fillColor: "rgba(26,95,168,0.12)", selectedFill: "rgba(26,95,168,0.18)", glow: "rgba(26,95,168,0.28)" },
+];
 
 export default function TestPage() {
   const navigate = useNavigate();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState({});
+  const [animating, setAnimating] = useState(false);
+  const [direction, setDirection] = useState("next");
 
   const currentQuestion = questions[currentIndex];
+  const sortedOptions = [...currentQuestion.answer_options].sort((a, b) => a.score - b.score);
+  const progress = ((currentIndex + 1) / questions.length) * 100;
+  const selectedScore = answers[currentIndex];
+  const answeredCount = Object.keys(answers).length;
+
+  const goToQuestion = useCallback(
+    (targetIndex) => {
+      if (animating) return;
+      setDirection(targetIndex > currentIndex ? "next" : "prev");
+      setAnimating(true);
+      setTimeout(() => {
+        setCurrentIndex(targetIndex);
+        setAnimating(false);
+      }, 300);
+    },
+    [animating, currentIndex]
+  );
 
   const selectAnswer = (option) => {
-    setAnswers({
-      ...answers,
-      [currentIndex]: option.score,
-    });
+    setAnswers((prev) => ({ ...prev, [currentIndex]: option.score }));
   };
 
-  const nextQuestion = () => {
-    if (currentIndex < questions.length - 1) {
-      setCurrentIndex(currentIndex + 1);
-    } else {
-      finishTest();
-    }
+  const handlePrev = () => {
+    if (currentIndex > 0) goToQuestion(currentIndex - 1);
   };
 
   const finishTest = () => {
-    const totalScore = Object.values(answers).reduce(
-      (sum, value) => sum + value,
-      0
-    );
-
+    const totalScore = Object.values(answers).reduce((sum, v) => sum + v, 0);
     const maxScore = questions.length * 5;
     const percent = Math.round((totalScore / maxScore) * 100);
-
-    navigate("/test/result", {
-      state: {
-        score: totalScore,
-        maxScore,
-        percent,
-      },
-    });
+    navigate("/test/result", { state: { score: totalScore, maxScore, percent } });
   };
 
+  const canFinish =
+    currentIndex === questions.length - 1 &&
+    answers[currentIndex] !== undefined;
+
+  const selectedOption = sortedOptions.find((o) => o.score === selectedScore);
+
   return (
-    <div className="test-wrapper">
-      <div className="test-card">
-        <h1 className="test-title">Тестирование</h1>
+    <div className="tp-page">
+      {/* ── TOP PROGRESS BAR ── */}
+      <div className="tp-progress-track">
+        <div className="tp-progress-fill" style={{ width: `${progress}%` }} />
+      </div>
 
-        <div className="test-progress">
-          Вопрос {currentIndex + 1} из {questions.length}
+      {/* ── HEADER META ── */}
+      <div className="tp-header">
+        <div className="tp-header-left">
         </div>
+        <div className="tp-header-right">
+          <span className="tp-answered">{answeredCount} / {questions.length} отвечено</span>
+        </div>
+      </div>
 
-        <div className="question-box">
-          <div className="question-text">
-            {currentQuestion.text}
-          </div>
-
-          <div className="answers">
-            {currentQuestion.answer_options.map((option) => (
-              <div
-                key={option.id}
-                className={`answer ${
-                  answers[currentIndex] === option.score ? "selected" : ""
-                }`}
-                onClick={() => selectAnswer(option)}
-              >
-                {option.text}
+      {/* ── MAIN CONTENT ── */}
+      <div className="tp-content">
+        {/* ── QUESTION CARD ── */}
+        <div
+          className={`tp-card ${
+            animating ? `tp-card--exit-${direction}` : "tp-card--enter"
+          }`}
+        >
+          {/* Card header */}
+          <div className="tp-card-header">
+            <div className="tp-question-meta">
+              <span className="tp-question-label">Критерий {currentIndex + 1}</span>
+              <div className="tp-dot-nav">
+                {questions.map((_, i) => (
+                  <button
+                    key={i}
+                    className={`tp-dot ${
+                      i === currentIndex
+                        ? "tp-dot--active"
+                        : answers[i] !== undefined
+                        ? "tp-dot--answered"
+                        : ""
+                    }`}
+                    onClick={() => goToQuestion(i)}
+                    aria-label={`Вопрос ${i + 1}`}
+                  />
+                ))}
               </div>
-            ))}
+            </div>
           </div>
-        </div>
 
-        <div className="test-actions">
-          <button
-            className={`test-btn ${
-              currentIndex === questions.length - 1
-                ? "finish"
-                : "next"
-            }`}
-            onClick={nextQuestion}
-            disabled={answers[currentIndex] === undefined}
-          >
-            {currentIndex === questions.length - 1
-              ? "Завершить тест"
-              : "Следующий вопрос"}
-          </button>
+          {/* Question text */}
+          <h2 className="tp-question-text">{currentQuestion.text}</h2>
+
+          {/* ── SCALE ── */}
+          <div className="tp-scale-section">
+            <div className="tp-scale-labels">
+              <span className="tp-label tp-label--low">Не реализовано</span>
+              <span className="tp-label tp-label--high">Полностью реализовано</span>
+            </div>
+
+            <div className="tp-scale">
+              {/* connecting line */}
+              <div className="tp-scale-line" />
+
+              {sortedOptions.map((option, i) => {
+                const cfg = BUBBLE_CONFIG[i] ?? BUBBLE_CONFIG[2];
+                const isSelected = selectedScore === option.score;
+                return (
+                  <button
+                    key={option.id}
+                    className={`tp-bubble${isSelected ? " tp-bubble--selected" : ""}`}
+                    style={{
+                      "--size": `${cfg.size}px`,
+                      "--border-color": cfg.borderColor,
+                      "--fill": isSelected ? cfg.selectedFill : cfg.fillColor,
+                      "--glow": cfg.glow,
+                      "--i": i,
+                    }}
+                    onClick={() => selectAnswer(option)}
+                    aria-label={option.text}
+                    title={option.text}
+                  />
+                );
+              })}
+            </div>
+
+          </div>
+
+          {/* ── NAVIGATION ── */}
+          <div className="tp-nav">
+            <button
+              className="tp-nav-btn tp-nav-btn--prev"
+              onClick={handlePrev}
+              disabled={currentIndex === 0}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              Назад
+            </button>
+
+            <div className="tp-nav-counter">
+              <span className="tp-nav-current">{currentIndex + 1}</span>
+              <span className="tp-nav-sep"> из </span>
+              <span className="tp-nav-total">{questions.length}</span>
+            </div>
+
+            {currentIndex < questions.length - 1 ? (
+              <button
+                className="tp-nav-btn tp-nav-btn--next"
+                onClick={() => goToQuestion(currentIndex + 1)}
+                disabled={answers[currentIndex] === undefined}
+              >
+                Далее
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+            ) : (
+              <button
+                className="tp-nav-btn tp-nav-btn--finish"
+                onClick={finishTest}
+                disabled={!canFinish}
+              >
+                Завершить
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="M3 8l4 4 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
