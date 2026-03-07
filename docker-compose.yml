@@ -1,0 +1,7 @@
+services:
+  frontend:
+    build: .
+    container_name: dip-frontend-container
+    ports:
+      - "3000:80"
+    restart: unless-stopped
