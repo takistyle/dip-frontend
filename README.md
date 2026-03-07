@@ -68,3 +68,10 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 ### `npm run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+
+Для запуска проекта необходимо прописать в консоли команду:
+
+### `docker-compose up -d --build`
+При изменении кода в вашем сервисе, чтоб не пересобирать все сервисы, можно указать конкретный сервис:
+
+### `docker-compose up -d --build <service_name>`
