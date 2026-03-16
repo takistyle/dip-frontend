@@ -1,10 +1,11 @@
 import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import questions from "../../data/questions.json";
+import { submitSurvey } from "../../api/surveyApi";
+import { buildSurveyPayload } from "../../utils/surveyPayload";
 import "./TestPage.css";
 
 // Graduated sizes and colors for 5-option Likert scale
-// Index 0 = score 1 (lowest), index 4 = score 5 (highest)
 const BUBBLE_CONFIG = [
   { size: 66, borderColor: "#c0392b", fillColor: "rgba(192,57,43,0.12)", selectedFill: "rgba(192,57,43,0.18)", glow: "rgba(192,57,43,0.25)" },
   { size: 52, borderColor: "#e67e22", fillColor: "rgba(230,126,34,0.10)", selectedFill: "rgba(230,126,34,0.18)", glow: "rgba(230,126,34,0.2)" },
@@ -15,15 +16,20 @@ const BUBBLE_CONFIG = [
 
 export default function TestPage() {
   const navigate = useNavigate();
+
+  const flatQuestions = questions.flatMap((sdg) => sdg.questions);
+
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState({});
   const [animating, setAnimating] = useState(false);
   const [direction, setDirection] = useState("next");
 
-  const currentQuestion = questions[currentIndex];
-  const sortedOptions = [...currentQuestion.answer_options].sort((a, b) => a.score - b.score);
-  const progress = ((currentIndex + 1) / questions.length) * 100;
-  const selectedScore = answers[currentIndex];
+  const currentQuestion = flatQuestions[currentIndex];
+  const sortedOptions = [...currentQuestion.answers].sort((a, b) => a.score - b.score);
+  const progress = ((currentIndex + 1) / flatQuestions.length) * 100;
+
+  const selectedAnswer = answers[currentQuestion.id];
+  const selectedScore = selectedAnswer?.score;
   const answeredCount = Object.keys(answers).length;
 
   const goToQuestion = useCallback(
@@ -40,62 +46,99 @@ export default function TestPage() {
   );
 
   const selectAnswer = (option) => {
-    setAnswers((prev) => ({ ...prev, [currentIndex]: option.score }));
+    setAnswers((prev) => ({
+      ...prev,
+      [currentQuestion.id]: option,
+    }));
   };
 
   const handlePrev = () => {
     if (currentIndex > 0) goToQuestion(currentIndex - 1);
   };
 
-  const finishTest = () => {
-    const totalScore = Object.values(answers).reduce((sum, v) => sum + v, 0);
-    const maxScore = questions.length * 5;
-    const percent = Math.round((totalScore / maxScore) * 100);
-    navigate("/test/result", { state: { score: totalScore, maxScore, percent } });
-  };
+  const finishTest = async () => {
+  const allAnswered = flatQuestions.every((q) => answers[q.id]);
+
+  if (!allAnswered) {
+    alert("Ответьте на все вопросы перед отправкой");
+    return;
+  }
+
+  const totalScore = Object.values(answers).reduce(
+    (sum, answer) => sum + (answer?.score || 0),
+    0
+  );
+
+  const maxScore = flatQuestions.length * 5;
+  const percent = Math.round((totalScore / maxScore) * 100);
+
+  const payload = buildSurveyPayload({
+    surveyId: 1,
+    companyId: 1,
+    selectedMap: answers,
+    surveyBase: questions,
+  });
+
+    try {
+      console.log("PAYLOAD TO BACKEND:", payload);
+      const result = await submitSurvey(payload);
+      console.log("BACKEND RESULT:", result);
+
+     navigate("/test/result", {
+      state: {
+        score: totalScore,
+        maxScore,
+        percent,
+        payload,
+        backendResult: result,
+         companyId: payload.company_id,
+      },
+    });
+
+  } catch (error) {
+    console.error(error);
+    alert(error.message || "Ошибка отправки анкеты");
+  }
+};
 
   const canFinish =
-    currentIndex === questions.length - 1 &&
-    answers[currentIndex] !== undefined;
-
-  const selectedOption = sortedOptions.find((o) => o.score === selectedScore);
+    currentIndex === flatQuestions.length - 1 &&
+    answers[currentQuestion.id] !== undefined;
 
   return (
     <div className="tp-page">
-      {/* ── TOP PROGRESS BAR ── */}
       <div className="tp-progress-track">
         <div className="tp-progress-fill" style={{ width: `${progress}%` }} />
       </div>
 
-      {/* ── HEADER META ── */}
       <div className="tp-header">
-        <div className="tp-header-left">
-        </div>
+        <div className="tp-header-left"></div>
         <div className="tp-header-right">
-          <span className="tp-answered">{answeredCount} / {questions.length} отвечено</span>
+          <span className="tp-answered">
+            {answeredCount} / {flatQuestions.length} отвечено
+          </span>
         </div>
       </div>
 
-      {/* ── MAIN CONTENT ── */}
       <div className="tp-content">
-        {/* ── QUESTION CARD ── */}
         <div
           className={`tp-card ${
             animating ? `tp-card--exit-${direction}` : "tp-card--enter"
           }`}
         >
-          {/* Card header */}
           <div className="tp-card-header">
             <div className="tp-question-meta">
-              <span className="tp-question-label">Критерий {currentIndex + 1}</span>
+              <span className="tp-question-label">
+                Критерий {currentIndex + 1}
+              </span>
               <div className="tp-dot-nav">
-                {questions.map((_, i) => (
+                {flatQuestions.map((question, i) => (
                   <button
-                    key={i}
+                    key={question.id}
                     className={`tp-dot ${
                       i === currentIndex
                         ? "tp-dot--active"
-                        : answers[i] !== undefined
+                        : answers[question.id] !== undefined
                         ? "tp-dot--answered"
                         : ""
                     }`}
@@ -107,10 +150,8 @@ export default function TestPage() {
             </div>
           </div>
 
-          {/* Question text */}
           <h2 className="tp-question-text">{currentQuestion.text}</h2>
 
-          {/* ── SCALE ── */}
           <div className="tp-scale-section">
             <div className="tp-scale-labels">
               <span className="tp-label tp-label--low">Не реализовано</span>
@@ -118,12 +159,12 @@ export default function TestPage() {
             </div>
 
             <div className="tp-scale">
-              {/* connecting line */}
               <div className="tp-scale-line" />
 
               {sortedOptions.map((option, i) => {
                 const cfg = BUBBLE_CONFIG[i] ?? BUBBLE_CONFIG[2];
                 const isSelected = selectedScore === option.score;
+
                 return (
                   <button
                     key={option.id}
@@ -142,10 +183,8 @@ export default function TestPage() {
                 );
               })}
             </div>
-
           </div>
 
-          {/* ── NAVIGATION ── */}
           <div className="tp-nav">
             <button
               className="tp-nav-btn tp-nav-btn--prev"
@@ -161,14 +200,14 @@ export default function TestPage() {
             <div className="tp-nav-counter">
               <span className="tp-nav-current">{currentIndex + 1}</span>
               <span className="tp-nav-sep"> из </span>
-              <span className="tp-nav-total">{questions.length}</span>
+              <span className="tp-nav-total">{flatQuestions.length}</span>
             </div>
 
-            {currentIndex < questions.length - 1 ? (
+            {currentIndex < flatQuestions.length - 1 ? (
               <button
                 className="tp-nav-btn tp-nav-btn--next"
                 onClick={() => goToQuestion(currentIndex + 1)}
-                disabled={answers[currentIndex] === undefined}
+                disabled={answers[currentQuestion.id] === undefined}
               >
                 Далее
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
