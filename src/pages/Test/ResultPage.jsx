@@ -6,17 +6,10 @@ import {
   Cell,
   Tooltip,
   ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Legend,
 } from "recharts";
 import {
   getSdgResultsByCompanyId,
-  getNewsByCompanyId,
-  getForecastByCompanyId,
+  getAiAnalysisByCompanyId,
 } from "../../api/surveyApi";
 import "./ResultPage.css";
 
@@ -29,16 +22,6 @@ const SDG_LABELS = {
 };
 
 const CHART_COLORS = ["#4F46E5", "#06B6D4", "#10B981", "#F59E0B", "#EF4444"];
-
-function fixMojibake(text) {
-  if (!text || typeof text !== "string") return text;
-
-  try {
-    return decodeURIComponent(escape(text));
-  } catch {
-    return text;
-  }
-}
 
 export default function ResultPage() {
   const location = useLocation();
@@ -57,13 +40,9 @@ export default function ResultPage() {
   const [loadingSdg, setLoadingSdg] = useState(true);
   const [sdgError, setSdgError] = useState("");
 
-  const [news, setNews] = useState([]);
-  const [loadingNews, setLoadingNews] = useState(true);
-  const [newsError, setNewsError] = useState("");
-
-  const [forecastData, setForecastData] = useState(null);
-  const [loadingForecast, setLoadingForecast] = useState(true);
-  const [forecastError, setForecastError] = useState("");
+  const [aiAnalysis, setAiAnalysis] = useState("");
+  const [loadingAi, setLoadingAi] = useState(true);
+  const [aiError, setAiError] = useState("");
 
   const fetchSdgResults = useCallback(async () => {
     try {
@@ -90,43 +69,26 @@ export default function ResultPage() {
     }
   }, [resolvedCompanyId]);
 
-  const fetchNews = useCallback(async () => {
+  const fetchAiAnalysis = useCallback(async () => {
     try {
-      setLoadingNews(true);
-      setNewsError("");
+      setLoadingAi(true);
+      setAiError("");
 
-      const res = await getNewsByCompanyId(resolvedCompanyId);
-      setNews(res?.news || []);
+      const res = await getAiAnalysisByCompanyId(resolvedCompanyId, "ru");
+      setAiAnalysis(res?.answer || "");
     } catch (err) {
       console.error(err);
-      setNewsError(err?.message || "Ошибка загрузки новостей");
-      setNews([]);
+      setAiError(err?.message || "Ошибка загрузки AI-анализа");
+      setAiAnalysis("");
     } finally {
-      setLoadingNews(false);
-    }
-  }, [resolvedCompanyId]);
-
-  const fetchForecast = useCallback(async () => {
-    try {
-      setLoadingForecast(true);
-      setForecastError("");
-
-      const res = await getForecastByCompanyId(resolvedCompanyId);
-      setForecastData(res);
-    } catch (err) {
-      console.error(err);
-      setForecastError(err?.message || "Ошибка загрузки прогноза");
-      setForecastData(null);
-    } finally {
-      setLoadingForecast(false);
+      setLoadingAi(false);
     }
   }, [resolvedCompanyId]);
 
   const refreshAll = useCallback(() => {
     fetchSdgResults();
-    fetchNews();
-    fetchForecast();
-  }, [fetchSdgResults, fetchNews, fetchForecast]);
+    fetchAiAnalysis();
+  }, [fetchSdgResults, fetchAiAnalysis]);
 
   useEffect(() => {
     refreshAll();
@@ -158,22 +120,6 @@ export default function ResultPage() {
       hint: "Необходимо начать с внедрения базовых политик, метрик и регулярной оценки показателей.",
     };
   }, [averageSdg]);
-
-  const forecastChartData = useMemo(() => {
-    const labels = forecastData?.labels || [];
-    const series = forecastData?.series || [];
-
-    return labels.map((year, index) => {
-      const row = { year };
-
-      series.forEach((item) => {
-        const key = item.label || `SDG ${item.sdgCode}`;
-        row[key] = item.points?.[index] ?? null;
-      });
-
-      return row;
-    });
-  }, [forecastData]);
 
   if (loadingSdg) {
     return (
@@ -258,6 +204,7 @@ export default function ResultPage() {
           </div>
         </div>
 
+        {/* БЛОК 1 */}
         <div className="result-section chart-section">
           <h3 className="section-title">Результаты по направлениям ЦУР</h3>
 
@@ -315,111 +262,48 @@ export default function ResultPage() {
           </div>
         </div>
 
+        {/* БЛОК 2 */}
         <div className="result-section">
           <h3 className="section-title">Новости и события</h3>
-
-          {loadingNews ? (
-            <div className="section-box">Загрузка новостей...</div>
-          ) : newsError ? (
-            <div className="section-box result-error">{newsError}</div>
-          ) : news.length === 0 ? (
-            <div className="section-box">Новости не найдены</div>
-          ) : (
-            <div className="news-list">
-              {news.map((item, index) => (
-                <div key={index} className="news-card">
-                  <div className="news-title">
-                    {fixMojibake(item.newsTitle) || "Без названия"}
-                  </div>
-
-                  <div className="news-meta">
-                    <span className="news-type">
-                      {item.pestelType || "—"}
-                    </span>
-                    <span className="news-impact">
-                      влияние:{" "}
-                      {typeof item.impactStrength === "number"
-                        ? `${(item.impactStrength * 100).toFixed(0)}%`
-                        : "—"}
-                    </span>
-                  </div>
-
-                  <div className="news-sdg">
-                    влияет на:{" "}
-                    {Array.isArray(item.sdg) && item.sdg.length
-                      ? item.sdg.join(", ")
-                      : "—"}
-                  </div>
-                </div>
-              ))}
+          <div className="section-box section-box--disabled">
+            <div className="disabled-block-title">Функция временно недоступна</div>
+            <div className="disabled-block-text">
+              Блок новостей и внешних событий будет подключён позже.
             </div>
-          )}
-        </div>
-
-        <div className="result-section chart-section">
-          <h3 className="section-title">Прогноз по годам</h3>
-
-          {loadingForecast ? (
-            <div className="section-box">Загрузка прогноза...</div>
-          ) : forecastError ? (
-            <div className="section-box result-error">{forecastError}</div>
-          ) : !forecastData?.series?.length ? (
-            <div className="section-box">
-              Прогноз пока недоступен. API вернул годы, но массив series пустой.
-            </div>
-          ) : (
-            <>
-              <div className="chart-box">
-                <ResponsiveContainer width="100%" height={340}>
-                  <LineChart data={forecastChartData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="year" />
-                    <YAxis />
-                    <Tooltip />
-                    <Legend />
-                    {forecastData.series.map((item, index) => (
-                      <Line
-                        key={`${item.sdgCode}-${item.label}-${index}`}
-                        type="monotone"
-                        dataKey={item.label || `SDG ${item.sdgCode}`}
-                        stroke={CHART_COLORS[index % CHART_COLORS.length]}
-                        strokeWidth={3}
-                        dot={{ r: 4 }}
-                      />
-                    ))}
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-
-              {forecastData?.labels?.length > 0 && (
-                <div className="meta-row">
-                  <div className="meta-item">
-                    <span className="meta-label">Период прогноза</span>
-                    <span className="meta-value">
-                      {forecastData.labels[0]} -{" "}
-                      {forecastData.labels[forecastData.labels.length - 1]}
-                    </span>
-                  </div>
-                  <div className="meta-item">
-                    <span className="meta-label">Количество сценариев</span>
-                    <span className="meta-value">
-                      {forecastData?.series?.length || 0}
-                    </span>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-
-        <div className="result-section">
-          <h3 className="section-title">Блок 4</h3>
-          <div className="section-box">
-            Здесь будет финальный блок с дополнительными данными или AI-анализом.
           </div>
         </div>
 
+        {/* БЛОК 3 */}
+        <div className="result-section">
+          <h3 className="section-title">Прогноз по годам</h3>
+          <div className="section-box section-box--disabled">
+            <div className="disabled-block-title">Функция временно недоступна</div>
+            <div className="disabled-block-text">
+              Блок прогнозирования и сценарного анализа будет подключён позже.
+            </div>
+          </div>
+        </div>
+
+        {/* БЛОК 4 */}
+        <div className="result-section">
+          <h3 className="section-title">AI-анализ результатов</h3>
+
+          {loadingAi ? (
+            <div className="section-box">Генерируем аналитический вывод...</div>
+          ) : aiError ? (
+            <div className="section-box result-error">{aiError}</div>
+          ) : !aiAnalysis ? (
+            <div className="section-box">AI-анализ пока недоступен.</div>
+          ) : (
+            <div className="section-box ai-analysis-box">
+              <div className="ai-analysis-text">{aiAnalysis}</div>
+            </div>
+          )}
+        </div>
+
         <div className="result-footer-note">
+          * Активные блоки используют API <code>/api/Answers/GetByCompany/{"{companyId}"}</code> и{" "}
+          <code>/api/OpenAiChat?companyId={"{companyId}"}&language=ru</code>.
         </div>
       </div>
     </div>

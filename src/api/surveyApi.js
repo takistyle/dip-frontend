@@ -147,3 +147,42 @@ export async function getForecastByCompanyId(companyId) {
   const text = await res.text();
   return text ? { message: text } : { labels: [], series: [] };
 }
+
+export async function getAiAnalysisByCompanyId(companyId, language = "ru") {
+  const token = localStorage.getItem("token");
+
+  const res = await fetch(
+    `http://localhost:5000/api/OpenAiChat?companyId=${companyId}&language=${language}`,
+    {
+      method: "POST",
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    }
+  );
+
+  const contentType = res.headers.get("content-type") || "";
+
+  if (!res.ok) {
+    let msg = `Ошибка получения AI-анализа: ${res.status}`;
+
+    try {
+      if (contentType.includes("application/json")) {
+        const err = await res.json();
+        msg = err?.detail || err?.message || JSON.stringify(err);
+      } else {
+        const text = await res.text();
+        if (text) msg = text;
+      }
+    } catch {}
+
+    throw new Error(msg);
+  }
+
+  if (contentType.includes("application/json")) {
+    return await res.json();
+  }
+
+  const text = await res.text();
+  return { answer: text || "Анализ недоступен" };
+}

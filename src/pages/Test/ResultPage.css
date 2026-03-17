@@ -364,3 +364,32 @@
   font-size: 13px;
   color: #9ecfff;
 }
+
+.section-box--disabled {
+  opacity: 0.9;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+}
+
+.disabled-block-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: #050505;
+}
+
+.disabled-block-text {
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(2, 2, 2, 0.72);
+}
+
+.ai-analysis-box {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.ai-analysis-text {
+  font-size: 15px;
+  line-height: 1.8;
+  color: #0f0f0f;
+  white-space: pre-line;
+}
