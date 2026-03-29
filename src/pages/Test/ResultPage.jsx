@@ -302,8 +302,6 @@ export default function ResultPage() {
         </div>
 
         <div className="result-footer-note">
-          * Активные блоки используют API <code>/api/Answers/GetByCompany/{"{companyId}"}</code> и{" "}
-          <code>/api/OpenAiChat?companyId={"{companyId}"}&language=ru</code>.
         </div>
       </div>
     </div>

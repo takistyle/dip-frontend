@@ -5,7 +5,7 @@ import { submitSurvey } from "../../api/surveyApi";
 import { buildSurveyPayload } from "../../utils/surveyPayload";
 import "./TestPage.css";
 
-// Graduated sizes and colors for 5-option Likert scale
+
 const BUBBLE_CONFIG = [
   { size: 66, borderColor: "#c0392b", fillColor: "rgba(192,57,43,0.12)", selectedFill: "rgba(192,57,43,0.18)", glow: "rgba(192,57,43,0.25)" },
   { size: 52, borderColor: "#e67e22", fillColor: "rgba(230,126,34,0.10)", selectedFill: "rgba(230,126,34,0.18)", glow: "rgba(230,126,34,0.2)" },
