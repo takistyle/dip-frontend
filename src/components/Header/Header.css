@@ -96,44 +96,172 @@
 .lang-switcher {
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 20px;
-  padding: 3px;
-  gap: 2px;
+  position: relative;
 }
 
-.lang-btn {
-  background: transparent;
-  color: rgba(255, 255, 255, 0.75);
-  border: none;
-  border-radius: 16px;
-  padding: 5px 11px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  letter-spacing: 0.5px;
-  transition: all 0.25s ease;
-  line-height: 1;
-  height: 28px;
-  display: flex;
-  align-items: center;
-}
-
-.lang-btn:hover {
+..lang-select {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.12));
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 22px;
+  padding: 10px 18px;
   color: white;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  cursor: pointer;
+  outline: none;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  min-width: 150px;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  text-align: center;
+  text-transform: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+}
+
+.lang-select:hover,
+.lang-select:focus {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.2));
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.2);
+}
+
+.lang-select:active {
+  transform: translateY(1px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.17);
+}
+
+.lang-switcher {
+  position: relative;
+  min-width: 150px;
+}
+
+.lang-button {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.14));
+  border-radius: 24px;
+  color: white;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  text-transform: none;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.17);
+}
+
+.lang-button:hover,
+.lang-button:focus {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.2));
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+}
+
+.lang-button:active {
+  transform: translateY(1px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+}
+
+.lang-arrow {
+  margin-left: 8px;
+  border-style: solid;
+  border-width: 5px 4px 0 4px;
+  border-color: white transparent transparent transparent;
+}
+
+.lang-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  margin-top: 0;
+  min-width: 170px;
+  max-width: 220px;
+  width: max-content;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(0, 136, 197, 0.95);
+  box-shadow: 0 20px 30px rgba(0, 0, 0, 0.18);
+  list-style: none;
+  padding: 8px 0;
+  z-index: 20;
+  overflow: hidden;
+  transform-origin: top right;
+  transform: translateX(0);
+}
+
+@media (max-width: 768px) {
+  .lang-menu {
+    right: 0;
+    left: auto;
+    width: auto;
+    min-width: 150px;
+    max-width: 260px;
+  }
+}
+
+@media (max-width: 480px) {
+  .lang-menu {
+    right: 0;
+    left: 0;
+    width: calc(100vw - 32px);
+    max-width: calc(100vw - 32px);
+  }
+}
+
+@media (max-width: 480px) {
+  .lang-menu {
+    right: auto;
+    left: 0;
+    width: calc(100vw - 32px);
+    max-width: calc(100vw - 32px);
+    transform: none;
+  }
+}
+
+.lang-menu-item {
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+  border-radius: 8px;
+}
+
+.lang-menu-item:hover,
+.lang-menu-item.active {
+  background: rgba(255, 255, 255, 0.25);
+  color: #00304f;
+}
+
+.lang-menu-item:focus {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+}
+
+
+
+.lang-select:hover {
   background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.3);
 }
 
-.lang-btn--active {
-  background: white;
-  color: #0097cf;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+.lang-select:focus {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: white;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
 }
 
-.lang-btn--active:hover {
-  background: white;
-  color: #0086ba;
+.lang-select option {
+  background: #0097cf;
+  color: white;
+  padding: 8px;
 }
 
 /* Divider between lang and auth */

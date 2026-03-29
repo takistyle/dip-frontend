@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import "./Login.css";
@@ -14,7 +14,10 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
+
+  const from = location.state?.from?.pathname || "/profile";
 
   const handleChange = (e) => {
     setError("");
@@ -34,7 +37,7 @@ export default function Login() {
         password: form.password,
       });
 
-      navigate("/profile");
+      navigate(from, { replace: true });
     } catch (err) {
       setError(t("login.invalid"));
     } finally {
