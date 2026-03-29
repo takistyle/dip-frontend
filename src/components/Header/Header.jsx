@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
@@ -9,12 +10,34 @@ import "./Header.css";
 export default function Header() {
   const { user, logout } = useAuth();
   const { t, i18n } = useTranslation();
+  const [langOpen, setLangOpen] = useState(false);
+  const langRef = useRef(null);
+
+  const languageOptions = [
+    { code: "ru", label: "Русский" },
+    { code: "kz", label: "Қазақша" },
+    { code: "en", label: "English" },
+  ];
+
+  const currentLang = i18n.language?.slice(0, 2) || "ru";
 
   const changeLanguage = (lng) => {
     i18n.changeLanguage(lng);
+    setLangOpen(false);
   };
 
-  const currentLang = i18n.language?.slice(0, 2);
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (langRef.current && !langRef.current.contains(event.target)) {
+        setLangOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const currentLanguageLabel = languageOptions.find((item) => item.code === currentLang)?.label || "Русский";
 
   return (
     <header className="header-top">
@@ -28,6 +51,7 @@ export default function Header() {
           <NavLink to="/test">{t("header.testing")}</NavLink>
           <NavLink to="/reports">{t("header.reports")}</NavLink>
           {user && <NavLink to="/profile">{t("header.profile")}</NavLink>}
+          {user && <NavLink to="/settings">{t("header.settings")}</NavLink>}
         </nav>
 
         {/* Right Side */}
@@ -35,16 +59,37 @@ export default function Header() {
           <div className="header-sub-inner">
 
             {/* Language Switcher */}
-            <div className="lang-switcher">
-              {["ru", "en", "kz"].map((lng) => (
-                <button
-                  key={lng}
-                  onClick={() => changeLanguage(lng)}
-                  className={`lang-btn${currentLang === lng ? " lang-btn--active" : ""}`}
-                >
-                  {lng.toUpperCase()}
-                </button>
-              ))}
+            <div className="lang-switcher" ref={langRef}>
+              <button
+                type="button"
+                className="lang-select lang-button"
+                onClick={() => setLangOpen((prev) => !prev)}
+                aria-expanded={langOpen}
+                aria-label="Выберите язык"
+              >
+                {currentLanguageLabel}
+                <span className="lang-arrow" />
+              </button>
+
+              {langOpen && (
+                <ul className="lang-menu" role="listbox">
+                  {languageOptions.map((lang) => (
+                    <li
+                      key={lang.code}
+                      role="option"
+                      aria-selected={currentLang === lang.code}
+                      className={`lang-menu-item ${currentLang === lang.code ? "active" : ""}`}
+                      onClick={() => changeLanguage(lang.code)}
+                      onKeyPress={(event) => {
+                        if (event.key === "Enter") changeLanguage(lang.code);
+                      }}
+                      tabIndex={0}
+                    >
+                      {lang.label}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <div className="header-divider" />
