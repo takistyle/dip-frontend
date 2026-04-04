@@ -3,8 +3,6 @@ import AppLayout from "./AppLayout";
 import ProtectedRoute from "../components/ProtectedRoute";
 
 import Home from "../pages/Home/Home";
-import Dashboard from "../pages/Dashboard/Dashboard";
-import Indicators from "../pages/Indicators/Indicators";
 import Reports from "../pages/Reports/Reports";
 import TestPage from "../pages/Test/TestPage";
 import ResultPage from "../pages/Test/ResultPage";
@@ -23,8 +21,6 @@ export default function AppRoutes() {
 
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/indicators" element={<ProtectedRoute><Indicators /></ProtectedRoute>} />
         <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
         <Route path="/test" element={<ProtectedRoute><TestPage /></ProtectedRoute>} />
         <Route path="/test/result" element={<ProtectedRoute><ResultPage /></ProtectedRoute>} />
