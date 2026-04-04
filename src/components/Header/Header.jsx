@@ -46,8 +46,6 @@ export default function Header() {
         {/* Main Navigation Menu */}
         <nav className="main-nav">
           <NavLink to="/">{t("header.about")}</NavLink>
-          <NavLink to="/indicators">{t("header.indicators")}</NavLink>
-          <NavLink to="/dashboard">{t("header.dashboard")}</NavLink>
           <NavLink to="/test">{t("header.testing")}</NavLink>
           <NavLink to="/reports">{t("header.reports")}</NavLink>
           {user && <NavLink to="/profile">{t("header.profile")}</NavLink>}
