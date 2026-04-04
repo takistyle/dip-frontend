@@ -1,12 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
 import "./Profile.css";
 
 export default function Profile() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
   const { i18n } = useTranslation();
 
   const [activeTab, setActiveTab] = useState("info");
@@ -35,20 +33,6 @@ export default function Profile() {
   const [passwordError, setPasswordError] = useState("");
   const [passwordSuccess, setPasswordSuccess] = useState(false);
 
-  const [stats] = useState({
-    tests_completed: 12,
-    achievements: 8,
-    indicators_viewed: 45,
-    reports_created: 5,
-  });
-
-  const [activities] = useState([
-    { id: 1, action: "Завершен тест", timestamp: "2025-03-28 14:30", status: "success" },
-    { id: 2, action: "Просмотрен отчет", timestamp: "2025-03-27 10:15", status: "info" },
-    { id: 3, action: "Создан новый показатель", timestamp: "2025-03-26 16:45", status: "success" },
-    { id: 4, action: "Обновлены настройки профиля", timestamp: "2025-03-25 09:20", status: "info" },
-    { id: 5, action: "Скачан отчет", timestamp: "2025-03-24 13:55", status: "success" },
-  ]);
 
   const handleChange = useCallback((e) => {
     const { name, value } = e.target;
@@ -147,15 +131,6 @@ export default function Profile() {
     setError("");
   };
 
-  const handleLogout = async () => {
-    try {
-      await logout();
-      navigate("/login");
-    } catch (err) {
-      setError("Ошибка при выходе. Попробуйте позже.");
-    }
-  };
-
   return (
     <div className="profile-wrapper" role="main">
       <div className="profile-container">
@@ -169,24 +144,6 @@ export default function Profile() {
             <div className="profile-identity">
               <h1 className="profile-title">{profileData.name}</h1>
               <p className="profile-subtitle">{profileData.email}</p>
-              <div className="profile-badges">
-                <span className="badge status-active">Аккаунт активен</span>
-                <span className="badge">Участник DIP</span>
-              </div>
-            </div>
-            <div className="profile-stats">
-              <div className="stat-item">
-                <div className="stat-number">{stats.tests_completed}</div>
-                <div className="stat-label">Тестов</div>
-              </div>
-              <div className="stat-item">
-                <div className="stat-number">{stats.achievements}</div>
-                <div className="stat-label">Достижений</div>
-              </div>
-              <div className="stat-item">
-                <div className="stat-number">{stats.indicators_viewed}</div>
-                <div className="stat-label">Показателей</div>
-              </div>
             </div>
           </div>
 
@@ -194,7 +151,6 @@ export default function Profile() {
             {[
               { id: "info", label: "Информация" },
               { id: "security", label: "Безопасность" },
-              { id: "activity", label: "Активность" },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -396,46 +352,10 @@ export default function Profile() {
                     {loading ? "Обновляю..." : "Изменить пароль"}
                   </button>
                 </div>
-
-                <hr className="divider" />
-
-                <h2 className="section-title">Выход из аккаунта</h2>
-                <p className="section-description">Завершить текущую сессию</p>
-                <button
-                  className="button button-danger"
-                  onClick={handleLogout}
-                  disabled={loading}
-                >
-                  Выйти из аккаунта
-                </button>
               </div>
             </div>
           )}
 
-          {/* ACTIVITY TAB */}
-          {activeTab === "activity" && (
-            <div className="tab-content">
-              <h2 className="section-title">История активности</h2>
-              <div className="activity-list">
-                {activities.map((activity) => (
-                  <div key={activity.id} className="activity-item" data-reveal>
-                    <div className="activity-indicator" aria-hidden="true">
-                      <div className={`dot ${activity.status}`}></div>
-                    </div>
-                    <div className="activity-details">
-                      <p className="activity-action">{activity.action}</p>
-                      <p className="activity-time">{activity.timestamp}</p>
-                    </div>
-                    <div className="activity-badge">
-                      <span className={`badge ${activity.status}`}>
-                        {activity.status === "success" ? "✓" : "ℹ"}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>

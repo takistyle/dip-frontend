@@ -44,7 +44,7 @@
   font-weight: 800;
   color: var(--text-dark);
   margin: 0 0 8px 0;
-  letter-spacing: -0.5px;
+  letter-spacing: normal;
 }
 
 .settings-subtitle {
@@ -91,17 +91,20 @@
   border: 1px solid var(--border);
 }
 
-.section-title {
+.settings-card .section-title {
   font-size: 18px;
   font-weight: 700;
   color: var(--text-dark);
   margin: 0 0 8px 0;
+  letter-spacing: normal;
+  line-height: 1.4;
 }
 
-.section-description {
+.settings-card .section-description {
   font-size: 13px;
   color: var(--text-light);
   margin: 0 0 20px 0;
+  line-height: 1.75;
 }
 
 /* ============================================= */
