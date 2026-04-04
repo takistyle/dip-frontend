@@ -11,7 +11,6 @@ export default function Settings() {
     reports: true,
     system: false,
   });
-  const [privacy, setPrivacy] = useState("private");
   const [loading, setLoading] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -31,10 +30,6 @@ export default function Settings() {
       ...prev,
       [type]: e.target.checked,
     }));
-  };
-
-  const handlePrivacyChange = (e) => {
-    setPrivacy(e.target.value);
   };
 
   const handleSave = async () => {
@@ -113,27 +108,6 @@ export default function Settings() {
               </div>
             </div>
 
-            <div className="setting-section">
-              <h2 className="section-title">Конфиденциальность</h2>
-              <p className="section-description">Контроль видимости профиля</p>
-              <select
-                className="settings-select"
-                value={privacy}
-                onChange={handlePrivacyChange}
-                aria-label="Выберите уровень приватности"
-              >
-                <option value="public">Открытый профиль</option>
-                <option value="private">Приватный профиль</option>
-              </select>
-            </div>
-
-            <div className="setting-section">
-              <h2 className="section-title">Экспорт данных</h2>
-              <p className="section-description">Скачайте свои данные</p>
-              <button className="settings-button secondary">
-                Скачать мои данные
-              </button>
-            </div>
           </div>
 
           <div className="settings-actions">
