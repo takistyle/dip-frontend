@@ -1,103 +1,254 @@
-import { useState, useCallback } from "react";
+import i18n from "../../i18n";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import questions from "../../data/questions.json";
-import { submitSurvey } from "../../api/surveyApi";
-import { buildSurveyPayload } from "../../utils/surveyPayload";
+import {
+  submitSurvey,
+  getGeneralQuestions,
+  getSdgQuestions,
+} from "../../api/surveyApi";
 import "./TestPage.css";
 
-const QUESTIONS_PER_PAGE = 5;
+const QUESTIONS_PER_PAGE = 7;
+const normalizeApiLang = (value) => {
+  const normalized = String(value || "ru").toLowerCase().split("-")[0];
+
+  if (normalized === "kk" || normalized === "kz") return "kz";
+  if (normalized === "en") return "en";
+  return "ru";
+};
+
 const BUBBLE_CONFIG = [
-  { size: 66, borderColor: "#c0392b", fillColor: "rgba(192,57,43,0.12)", selectedFill: "rgba(192,57,43,0.18)", glow: "rgba(192,57,43,0.25)" },
-  { size: 52, borderColor: "#e67e22", fillColor: "rgba(230,126,34,0.10)", selectedFill: "rgba(230,126,34,0.18)", glow: "rgba(230,126,34,0.2)" },
-  { size: 38, borderColor: "#95a5a6", fillColor: "rgba(149,165,166,0.08)", selectedFill: "rgba(149,165,166,0.18)", glow: "rgba(149,165,166,0.2)" },
-  { size: 52, borderColor: "#2e86c1", fillColor: "rgba(46,134,193,0.10)", selectedFill: "rgba(46,134,193,0.18)", glow: "rgba(46,134,193,0.2)" },
-  { size: 66, borderColor: "#1a5fa8", fillColor: "rgba(26,95,168,0.12)", selectedFill: "rgba(26,95,168,0.18)", glow: "rgba(26,95,168,0.28)" },
+  {
+    size: 66,
+    borderColor: "#c0392b",
+    fillColor: "rgba(192,57,43,0.12)",
+    selectedFill: "rgba(192,57,43,0.18)",
+    glow: "rgba(192,57,43,0.25)",
+  },
+  {
+    size: 52,
+    borderColor: "#e67e22",
+    fillColor: "rgba(230,126,34,0.10)",
+    selectedFill: "rgba(230,126,34,0.18)",
+    glow: "rgba(230,126,34,0.2)",
+  },
+  {
+    size: 38,
+    borderColor: "#95a5a6",
+    fillColor: "rgba(149,165,166,0.08)",
+    selectedFill: "rgba(149,165,166,0.18)",
+    glow: "rgba(149,165,166,0.2)",
+  },
+  {
+    size: 52,
+    borderColor: "#2e86c1",
+    fillColor: "rgba(46,134,193,0.10)",
+    selectedFill: "rgba(46,134,193,0.18)",
+    glow: "rgba(46,134,193,0.2)",
+  },
+  {
+    size: 66,
+    borderColor: "#1a5fa8",
+    fillColor: "rgba(26,95,168,0.12)",
+    selectedFill: "rgba(26,95,168,0.18)",
+    glow: "rgba(26,95,168,0.28)",
+  },
 ];
 
 export default function TestPage() {
   const navigate = useNavigate();
 
-  const flatQuestions = questions.flatMap((sdg) => sdg.questions);
-  const totalPages = Math.ceil(flatQuestions.length / QUESTIONS_PER_PAGE);
-
-  const [currentPage, setCurrentPage] = useState(0);
+  const [lang, setLang] = useState(() => normalizeApiLang(i18n.language));
+  
+  const [questionsData, setQuestionsData] = useState([]);
   const [answers, setAnswers] = useState({});
+  const [currentPage, setCurrentPage] = useState(0);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+  const handleLanguageChange = (lng) => {
+    setLang(normalizeApiLang(lng));
+  };
+
+  i18n.on("languageChanged", handleLanguageChange);
+
+  return () => {
+    i18n.off("languageChanged", handleLanguageChange);
+  };
+}, []);
+
+ 
+   
+  useEffect(() => {
+    const loadQuestions = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const [generalQuestions, sdgQuestions] = await Promise.all([
+          getGeneralQuestions(lang),
+          getSdgQuestions(lang),
+        ]);
+
+        const normalizedGeneral = Array.isArray(generalQuestions)
+          ? generalQuestions.map((q) => ({
+              id: `general_${q.id}`,
+              originalId: q.id,
+              text: q.text,
+              is_general: true,
+              weight: 0,
+              sdg_number: null,
+              answers: Array.isArray(q.options)
+                ? q.options.map((opt) => ({
+                    id: opt.id,
+                    text: opt.text,
+                    score: opt.id,
+                  }))
+                : [],
+            }))
+          : [];
+
+        const normalizedSdg = Array.isArray(sdgQuestions)
+          ? sdgQuestions.map((q, index) => ({
+              id: `sdg_${q.sdgNumber}_${index + 1}`,
+              originalId: index + 1,
+              text: q.text,
+              is_general: false,
+              weight: q.weight ?? 0,
+              sdg_number: q.sdgNumber,
+              answers: Array.isArray(q.answers)
+                ? q.answers.map((ans, ansIndex) => ({
+                    id: ansIndex + 1,
+                    text: ans.text,
+                    score: ans.score,
+                  }))
+                : [],
+            }))
+          : [];
+
+        setQuestionsData([...normalizedGeneral, ...normalizedSdg]);
+        setAnswers({});
+        setCurrentPage(0);
+      } catch (err) {
+        console.error(err);
+        setError(err?.message || "Ошибка загрузки вопросов");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadQuestions();
+  }, [lang]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [currentPage]);
+
+  const flatQuestions = useMemo(() => questionsData, [questionsData]);
+
+  const totalPages = Math.ceil(flatQuestions.length / QUESTIONS_PER_PAGE);
 
   const startIdx = currentPage * QUESTIONS_PER_PAGE;
   const endIdx = Math.min(startIdx + QUESTIONS_PER_PAGE, flatQuestions.length);
   const pageQuestions = flatQuestions.slice(startIdx, endIdx);
-  
-  const progress = ((Object.keys(answers).length) / flatQuestions.length) * 100;
-  const pageAnsweredCount = pageQuestions.filter((q) => answers[q.id] !== undefined).length;
 
-  const selectAnswer = useCallback(
-    (questionId, option) => {
-      setAnswers((prev) => ({
-        ...prev,
-        [questionId]: option,
-      }));
-    },
-    []
-  );
+  const progress = flatQuestions.length
+    ? (Object.keys(answers).length / flatQuestions.length) * 100
+    : 0;
+
+  const pageAnsweredCount = pageQuestions.filter(
+    (q) => answers[q.id] !== undefined
+  ).length;
+
+  const selectAnswer = useCallback((questionId, option) => {
+    setAnswers((prev) => ({
+      ...prev,
+      [questionId]: option,
+    }));
+  }, []);
 
   const handleNextPage = () => {
-    if (currentPage < totalPages - 1 && pageAnsweredCount === pageQuestions.length) {
-      setCurrentPage(currentPage + 1);
+    if (
+      currentPage < totalPages - 1 &&
+      pageAnsweredCount === pageQuestions.length
+    ) {
+      setCurrentPage((prev) => prev + 1);
     }
   };
 
   const handlePrevPage = () => {
     if (currentPage > 0) {
-      setCurrentPage(currentPage - 1);
+      setCurrentPage((prev) => prev - 1);
     }
   };
 
-  const finishTest = async () => {
-    const allAnswered = flatQuestions.every((q) => answers[q.id]);
+ const finishTest = async () => {
+  const sdgQuestionsOnly = flatQuestions.filter((q) => !q.is_general);
+  const allAnswered = sdgQuestionsOnly.every((q) => answers[q.id]);
 
-    if (!allAnswered) {
-      alert("Ответьте на все вопросы перед отправкой");
-      return;
-    }
+  if (!allAnswered) {
+    alert("Ответьте на все вопросы перед отправкой");
+    return;
+  }
 
-    const totalScore = Object.values(answers).reduce(
-      (sum, answer) => sum + (answer?.score || 0),
-      0
-    );
+  const totalScore = sdgQuestionsOnly.reduce(
+    (sum, q) => sum + (answers[q.id]?.score || 0),
+    0
+  );
 
-    const maxScore = flatQuestions.length * 5;
-    const percent = Math.round((totalScore / maxScore) * 100);
+  const maxScore = sdgQuestionsOnly.length * 5;
+  const percent = Math.round((totalScore / maxScore) * 100);
 
-    const payload = buildSurveyPayload({
-      surveyId: 1,
-      companyId: 1,
-      selectedMap: answers,
-      surveyBase: questions,
+  const payload = {
+    company_id: 1,
+    submitted_at: new Date().toISOString(),
+    answers: sdgQuestionsOnly.map((q) => ({
+      sdg_number: q.sdg_number,
+      weight: q.weight,
+      question_text: q.text,
+      answer_text: answers[q.id]?.text,
+      score: answers[q.id]?.score,
+    })),
+  };
+
+  try {
+    const result = await submitSurvey(payload);
+
+    navigate("/test/result", {
+      state: {
+        score: totalScore,
+        maxScore,
+        percent,
+        payload,
+        backendResult: result,
+        companyId: payload.company_id,
+      },
     });
-
-    try {
-      console.log("PAYLOAD TO BACKEND:", payload);
-      const result = await submitSurvey(payload);
-      console.log("BACKEND RESULT:", result);
-
-      navigate("/test/result", {
-        state: {
-          score: totalScore,
-          maxScore,
-          percent,
-          payload,
-          backendResult: result,
-          companyId: payload.company_id,
-        },
-      });
-    } catch (error) {
-      console.error(error);
-      alert(error.message || "Ошибка отправки анкеты");
-    }
-  };
+  } catch (error) {
+    console.error(error);
+    alert(error.message || "Ошибка отправки анкеты");
+  }
+};
 
   const isLastPage = currentPage === totalPages - 1;
   const canProceed = pageAnsweredCount === pageQuestions.length;
+
+  if (loading) {
+    return (
+      <div className="tp-page">
+        <div className="tp-loading-card">Загрузка вопросов...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="tp-page">
+        <div className="tp-error-card">Ошибка: {error}</div>
+      </div>
+    );
+  }
 
   return (
     <div className="tp-page">
@@ -106,7 +257,9 @@ export default function TestPage() {
       </div>
 
       <div className="tp-header">
-        <div className="tp-header-left" />
+        <div className="tp-header-left">
+        </div>
+
         <div className="tp-header-right">
           <span className="tp-answered">
             {Object.keys(answers).length} / {flatQuestions.length} отвечено
@@ -117,49 +270,97 @@ export default function TestPage() {
       <div className="tp-content">
         {pageQuestions.map((question, qIdx) => {
           const answer = answers[question.id];
-          const sortedOptions = [...question.answers].sort((a, b) => a.score - b.score);
           const globalIdx = startIdx + qIdx + 1;
 
           return (
             <div key={question.id} className="tp-card">
               <div className="tp-card-header">
-                <span className="tp-question-label">Критерий {globalIdx}</span>
+                <span className="tp-question-label">
+                  {question.is_general ? "Общий вопрос" : "Критерий"} {globalIdx}
+                </span>
               </div>
 
               <h3 className="tp-question-text">{question.text}</h3>
 
-              <div className="tp-scale-section">
-                <div className="tp-scale-labels">
-                  <span className="tp-label tp-label--low">Не реализовано</span>
-                  <span className="tp-label tp-label--high">Полностью реализовано</span>
-                </div>
-
-                <div className="tp-scale">
-                  <div className="tp-scale-line" />
-
-                  {sortedOptions.map((option, i) => {
-                    const cfg = BUBBLE_CONFIG[i] ?? BUBBLE_CONFIG[2];
-                    const isSelected = answer?.score === option.score;
+              {question.is_general ? (
+                <div className="tp-radio-grid">
+                  {question.answers.map((option, index) => {
+                    const cfg = BUBBLE_CONFIG[index % BUBBLE_CONFIG.length];
+                    const isSelected = answer?.id === option.id;
 
                     return (
                       <button
                         key={option.id}
-                        className={`tp-bubble${isSelected ? " tp-bubble--selected" : ""}`}
+                        type="button"
+                        className={`tp-radio-card${
+                          isSelected ? " tp-radio-card--selected" : ""
+                        }`}
                         style={{
-                          "--size": `${cfg.size}px`,
-                          "--border-color": cfg.borderColor,
-                          "--fill": isSelected ? cfg.selectedFill : cfg.fillColor,
-                          "--glow": cfg.glow,
-                          "--i": i,
+                          "--radio-border": cfg.borderColor,
+                          "--radio-fill": isSelected
+                            ? cfg.selectedFill
+                            : cfg.fillColor,
+                          "--radio-glow": cfg.glow,
                         }}
                         onClick={() => selectAnswer(question.id, option)}
                         aria-label={option.text}
                         title={option.text}
-                      />
+                      >
+                        <span className="tp-radio-mark">
+                          <span className="tp-radio-dot" />
+                        </span>
+                        <span className="tp-radio-text">{option.text}</span>
+                      </button>
                     );
                   })}
                 </div>
-              </div>
+              ) : (
+                <div className="tp-scale-section">
+                  <div className="tp-scale-labels">
+                    <span className="tp-label tp-label--low">Не реализовано</span>
+                    <span className="tp-label tp-label--high">
+                      Полностью реализовано
+                    </span>
+                  </div>
+
+                  <div className="tp-scale">
+                    <div className="tp-scale-line" />
+
+                    {[...question.answers]
+                      .sort((a, b) => a.score - b.score)
+                      .map((option, i) => {
+                        const cfg = BUBBLE_CONFIG[i] ?? BUBBLE_CONFIG[2];
+                        const isSelected = answer?.score === option.score;
+
+                        return (
+                          <button
+                            key={option.id}
+                            type="button"
+                            className={`tp-bubble${
+                              isSelected ? " tp-bubble--selected" : ""
+                            }`}
+                            style={{
+                              "--size": `${cfg.size}px`,
+                              "--border-color": cfg.borderColor,
+                              "--fill": isSelected
+                                ? cfg.selectedFill
+                                : cfg.fillColor,
+                              "--glow": cfg.glow,
+                              "--i": i,
+                            }}
+                            onClick={() => selectAnswer(question.id, option)}
+                            aria-label={option.text}
+                            title={option.text}
+                          />
+                        );
+                      })}
+                  </div>
+
+                  <div className="tp-scale-answer">
+                    {answer?.text || "Выберите степень реализации"}
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}
@@ -172,7 +373,13 @@ export default function TestPage() {
           disabled={currentPage === 0}
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+            <path
+              d="M10 3L5 8l5 5"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
           Назад
         </button>
@@ -191,7 +398,13 @@ export default function TestPage() {
           >
             Завершить
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path d="M3 8l4 4 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+              <path
+                d="M3 8l4 4 6-6"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           </button>
         ) : (
@@ -202,7 +415,13 @@ export default function TestPage() {
           >
             Далее
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+              <path
+                d="M6 3l5 5-5 5"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           </button>
         )}
