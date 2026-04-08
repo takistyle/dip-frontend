@@ -1,3 +1,71 @@
+export async function getGeneralQuestions(lang = "ru") {
+  const token = localStorage.getItem("token");
+
+  const res = await fetch(
+    `http://localhost:3000/api/questionnaire/questions?lang=${lang}`,
+    {
+      method: "GET",
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    }
+  );
+
+  const contentType = res.headers.get("content-type") || "";
+
+  if (!res.ok) {
+    let msg = `Ошибка получения общих вопросов: ${res.status}`;
+
+    try {
+      if (contentType.includes("application/json")) {
+        const err = await res.json();
+        msg = err?.detail || err?.message || JSON.stringify(err);
+      } else {
+        const text = await res.text();
+        if (text) msg = text;
+      }
+    } catch {}
+
+    throw new Error(msg);
+  }
+
+  return contentType.includes("application/json") ? await res.json() : [];
+}
+
+export async function getSdgQuestions(lang = "ru") {
+  const token = localStorage.getItem("token");
+
+  const res = await fetch(
+    `http://localhost:3000/api/questionnaire/sdg-questions?lang=${lang}`,
+    {
+      method: "GET",
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    }
+  );
+
+  const contentType = res.headers.get("content-type") || "";
+
+  if (!res.ok) {
+    let msg = `Ошибка получения SDG-вопросов: ${res.status}`;
+
+    try {
+      if (contentType.includes("application/json")) {
+        const err = await res.json();
+        msg = err?.detail || err?.message || JSON.stringify(err);
+      } else {
+        const text = await res.text();
+        if (text) msg = text;
+      }
+    } catch {}
+
+    throw new Error(msg);
+  }
+
+  return contentType.includes("application/json") ? await res.json() : [];
+}
+
 export async function submitSurvey(payload) {
   const token = localStorage.getItem("token");
 
