@@ -1,3 +1,4 @@
+import i18n from "../../i18n";
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -8,6 +9,13 @@ import {
 import "./TestPage.css";
 
 const QUESTIONS_PER_PAGE = 7;
+const normalizeApiLang = (value) => {
+  const normalized = String(value || "ru").toLowerCase().split("-")[0];
+
+  if (normalized === "kk" || normalized === "kz") return "kz";
+  if (normalized === "en") return "en";
+  return "ru";
+};
 
 const BUBBLE_CONFIG = [
   {
@@ -50,13 +58,28 @@ const BUBBLE_CONFIG = [
 export default function TestPage() {
   const navigate = useNavigate();
 
-  const [currentPage, setCurrentPage] = useState(0);
-  const [answers, setAnswers] = useState({});
+  const [lang, setLang] = useState(() => normalizeApiLang(i18n.language));
+  
   const [questionsData, setQuestionsData] = useState([]);
+  const [answers, setAnswers] = useState({});
+  const [currentPage, setCurrentPage] = useState(0);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [lang] = useState("ru");
+  useEffect(() => {
+  const handleLanguageChange = (lng) => {
+    setLang(normalizeApiLang(lng));
+  };
 
+  i18n.on("languageChanged", handleLanguageChange);
+
+  return () => {
+    i18n.off("languageChanged", handleLanguageChange);
+  };
+}, []);
+
+ 
+   
   useEffect(() => {
     const loadQuestions = async () => {
       try {
@@ -105,6 +128,8 @@ export default function TestPage() {
           : [];
 
         setQuestionsData([...normalizedGeneral, ...normalizedSdg]);
+        setAnswers({});
+        setCurrentPage(0);
       } catch (err) {
         console.error(err);
         setError(err?.message || "Ошибка загрузки вопросов");
@@ -115,6 +140,10 @@ export default function TestPage() {
 
     loadQuestions();
   }, [lang]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [currentPage]);
 
   const flatQuestions = useMemo(() => questionsData, [questionsData]);
 
@@ -139,73 +168,68 @@ export default function TestPage() {
     }));
   }, []);
 
-const handleNextPage = () => {
-  if (currentPage < totalPages - 1 && pageAnsweredCount === pageQuestions.length) {
-    setCurrentPage((prev) => prev + 1);
-  }
-};
-
-const handlePrevPage = () => {
-  if (currentPage > 0) {
-    setCurrentPage((prev) => prev - 1);
-  }
-};
-useEffect(() => {
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth",
-  });
-}, [currentPage]);
-  const finishTest = async () => {
-    const allAnswered = flatQuestions.every((q) => answers[q.id]);
-
-    if (!allAnswered) {
-      alert("Ответьте на все вопросы перед отправкой");
-      return;
-    }
-
-    
-    const totalScore = Object.values(answers).reduce(
-      (sum, answer) => sum + (answer?.score || 0),
-      0
-    );
-
-    const maxScore = flatQuestions.length * 5;
-    const percent = Math.round((totalScore / maxScore) * 100);
-
-    const payload = {
-      survey_id: 1,
-      company_id: 1,
-      submitted_at: new Date().toISOString(),
-      answers: flatQuestions
-        .filter((q) => !q.is_general)
-        .map((q) => ({
-          question_id: q.originalId,
-          sdg_number: q.sdg_number,
-          weight: q.weight,
-          answer_id: answers[q.id]?.id,
-          score: answers[q.id]?.score,
-        })),
-    };
-
-    try {
-      const result = await submitSurvey(payload);
-
-      navigate("/test/result", {
-        state: {
-          score: totalScore,
-          maxScore,
-          percent,
-          payload,
-          backendResult: result,
-          companyId: payload.company_id,
-        },
-      });
-    } catch (error) {
-      console.error(error);
-      alert(error.message || "Ошибка отправки анкеты");
+  const handleNextPage = () => {
+    if (
+      currentPage < totalPages - 1 &&
+      pageAnsweredCount === pageQuestions.length
+    ) {
+      setCurrentPage((prev) => prev + 1);
     }
   };
+
+  const handlePrevPage = () => {
+    if (currentPage > 0) {
+      setCurrentPage((prev) => prev - 1);
+    }
+  };
+
+ const finishTest = async () => {
+  const sdgQuestionsOnly = flatQuestions.filter((q) => !q.is_general);
+  const allAnswered = sdgQuestionsOnly.every((q) => answers[q.id]);
+
+  if (!allAnswered) {
+    alert("Ответьте на все вопросы перед отправкой");
+    return;
+  }
+
+  const totalScore = sdgQuestionsOnly.reduce(
+    (sum, q) => sum + (answers[q.id]?.score || 0),
+    0
+  );
+
+  const maxScore = sdgQuestionsOnly.length * 5;
+  const percent = Math.round((totalScore / maxScore) * 100);
+
+  const payload = {
+    company_id: 1,
+    submitted_at: new Date().toISOString(),
+    answers: sdgQuestionsOnly.map((q) => ({
+      sdg_number: q.sdg_number,
+      weight: q.weight,
+      question_text: q.text,
+      answer_text: answers[q.id]?.text,
+      score: answers[q.id]?.score,
+    })),
+  };
+
+  try {
+    const result = await submitSurvey(payload);
+
+    navigate("/test/result", {
+      state: {
+        score: totalScore,
+        maxScore,
+        percent,
+        payload,
+        backendResult: result,
+        companyId: payload.company_id,
+      },
+    });
+  } catch (error) {
+    console.error(error);
+    alert(error.message || "Ошибка отправки анкеты");
+  }
+};
 
   const isLastPage = currentPage === totalPages - 1;
   const canProceed = pageAnsweredCount === pageQuestions.length;
@@ -234,10 +258,6 @@ useEffect(() => {
 
       <div className="tp-header">
         <div className="tp-header-left">
-          <h1 className="tp-title">Анкетирование</h1>
-          <p className="tp-subtitle">
-            Ответьте на все вопросы, чтобы перейти к результатам
-          </p>
         </div>
 
         <div className="tp-header-right">
