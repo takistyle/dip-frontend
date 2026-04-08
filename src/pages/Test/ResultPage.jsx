@@ -6,9 +6,17 @@ import {
   Cell,
   Tooltip,
   ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Legend,
 } from "recharts";
 import {
   getSdgResultsByCompanyId,
+  getNewsByCompanyId,
+  getForecastByCompanyId,
   getAiAnalysisByCompanyId,
 } from "../../api/surveyApi";
 import "./ResultPage.css";
@@ -40,6 +48,14 @@ export default function ResultPage() {
   const [loadingSdg, setLoadingSdg] = useState(true);
   const [sdgError, setSdgError] = useState("");
 
+  const [newsData, setNewsData] = useState([]);
+  const [loadingNews, setLoadingNews] = useState(true);
+  const [newsError, setNewsError] = useState("");
+
+  const [forecastData, setForecastData] = useState({ labels: [], series: [] });
+  const [loadingForecast, setLoadingForecast] = useState(true);
+  const [forecastError, setForecastError] = useState("");
+
   const [aiAnalysis, setAiAnalysis] = useState("");
   const [loadingAi, setLoadingAi] = useState(true);
   const [aiError, setAiError] = useState("");
@@ -68,6 +84,41 @@ export default function ResultPage() {
       setLoadingSdg(false);
     }
   }, [resolvedCompanyId]);
+    const fetchNews = useCallback(async () => {
+  try {
+    setLoadingNews(true);
+    setNewsError("");
+
+    const res = await getNewsByCompanyId(resolvedCompanyId);
+    setNewsData(Array.isArray(res) ? res : []);
+  } catch (err) {
+    console.error(err);
+    setNewsError(err?.message || "Ошибка загрузки новостей");
+    setNewsData([]);
+  } finally {
+    setLoadingNews(false);
+  }
+}, [resolvedCompanyId]);
+
+  const fetchForecast = useCallback(async () => {
+    try {
+      setLoadingForecast(true);
+      setForecastError("");
+
+      const res = await getForecastByCompanyId(resolvedCompanyId);
+
+      setForecastData({
+        labels: Array.isArray(res?.labels) ? res.labels : [],
+        series: Array.isArray(res?.series) ? res.series : [],
+      });
+    } catch (err) {
+      console.error(err);
+      setForecastError(err?.message || "Ошибка загрузки прогноза");
+      setForecastData({ labels: [], series: [] });
+    } finally {
+      setLoadingForecast(false);
+    }
+  }, [resolvedCompanyId]);
 
   const fetchAiAnalysis = useCallback(async () => {
     try {
@@ -87,8 +138,10 @@ export default function ResultPage() {
 
   const refreshAll = useCallback(() => {
     fetchSdgResults();
+    fetchNews();
+    fetchForecast();
     fetchAiAnalysis();
-  }, [fetchSdgResults, fetchAiAnalysis]);
+  }, [fetchSdgResults, fetchNews, fetchForecast, fetchAiAnalysis]);
 
   useEffect(() => {
     refreshAll();
@@ -120,6 +173,23 @@ export default function ResultPage() {
       hint: "Необходимо начать с внедрения базовых политик, метрик и регулярной оценки показателей.",
     };
   }, [averageSdg]);
+
+  const forecastChartData = useMemo(() => {
+  const labels = Array.isArray(forecastData?.labels) ? forecastData.labels : [];
+  const series = Array.isArray(forecastData?.series) ? forecastData.series : [];
+
+  if (!labels.length || !series.length) return [];
+
+  return labels.map((label, index) => {
+    const row = { year: label };
+
+    series.forEach((item, sIndex) => {
+      row[item?.label || `series_${sIndex + 1}`] = item?.points?.[index] ?? 0;
+    });
+
+    return row;
+  });
+}, [forecastData]);
 
   if (loadingSdg) {
     return (
@@ -194,9 +264,7 @@ export default function ResultPage() {
             <div className="section-box">
               <ul className="reco-list">
                 <li>Company ID: {resolvedCompanyId}</li>
-                <li>
-                  Локальный результат: {score} / {maxScore}
-                </li>
+                <li>Локальный результат: {score} / {maxScore}</li>
                 <li>Процент по тесту: {percent}%</li>
                 <li>Количество направлений ЦУР: {sdgData.length}</li>
               </ul>
@@ -204,7 +272,6 @@ export default function ResultPage() {
           </div>
         </div>
 
-        {/* БЛОК 1 */}
         <div className="result-section chart-section">
           <h3 className="section-title">Результаты по направлениям ЦУР</h3>
 
@@ -248,12 +315,8 @@ export default function ResultPage() {
                     </ResponsiveContainer>
 
                     <div className="sdg-donut-center">
-                      <span className="sdg-donut-percent">
-                        {item.percentValue}%
-                      </span>
-                      <span className="sdg-donut-caption">
-                        текущий уровень
-                      </span>
+                      <span className="sdg-donut-percent">{item.percentValue}%</span>
+                      <span className="sdg-donut-caption">текущий уровень</span>
                     </div>
                   </div>
                 </div>
@@ -263,26 +326,98 @@ export default function ResultPage() {
         </div>
 
         {/* БЛОК 2 */}
-        <div className="result-section">
-          <h3 className="section-title">Новости и события</h3>
-          <div className="section-box section-box--disabled">
-            <div className="disabled-block-title">Функция временно недоступна</div>
-            <div className="disabled-block-text">
-              Блок новостей и внешних событий будет подключён позже.
-            </div>
+      <div className="result-section">
+  <h3 className="section-title">Новости и события</h3>
+
+  {loadingNews ? (
+    <div className="section-box">Загружаем новости...</div>
+  ) : newsError ? (
+    <div className="section-box result-error">{newsError}</div>
+  ) : !newsData.length ? (
+    <div className="section-box">Новости пока отсутствуют.</div>
+  ) : (
+    <div className="news-list">
+      {newsData.map((item, index) => (
+        <div key={index} className="news-card">
+          <div className="news-title">
+            {item.newsTitle || "Без названия"}
           </div>
+
+          <div className="news-meta">
+            {item.pestelType && <span>{item.pestelType}</span>}
+            {item.impactType && <span>{item.impactType}</span>}
+            {typeof item.impactStrength === "number" && (
+              <span>Сила влияния: {item.impactStrength}</span>
+            )}
+          </div>
+
+          {Array.isArray(item.sdg) && item.sdg.length > 0 && (
+            <div className="news-sdg">ЦУР: {item.sdg.join(", ")}</div>
+          )}
+
+          {item.titleEn && (
+            <div className="section-text">
+              <b>EN:</b> {item.titleEn}
+            </div>
+          )}
+
+          {item.titleKz && (
+            <div className="section-text">
+              <b>KZ:</b> {item.titleKz}
+            </div>
+          )}
+
+          {item.url && (
+            <a
+              href={item.url}
+              target="_blank"
+              rel="noreferrer"
+              className="news-link"
+            >
+              Открыть источник
+            </a>
+          )}
         </div>
+      ))}
+    </div>
+  )}
+</div>
 
         {/* БЛОК 3 */}
         <div className="result-section">
-          <h3 className="section-title">Прогноз по годам</h3>
-          <div className="section-box section-box--disabled">
-            <div className="disabled-block-title">Функция временно недоступна</div>
-            <div className="disabled-block-text">
-              Блок прогнозирования и сценарного анализа будет подключён позже.
-            </div>
-          </div>
-        </div>
+  <h3 className="section-title">Прогноз по годам</h3>
+
+  {loadingForecast ? (
+    <div className="section-box">Загружаем прогноз...</div>
+  ) : forecastError ? (
+    <div className="section-box result-error">{forecastError}</div>
+  ) : !forecastChartData.length ? (
+    <div className="section-box">Прогноз пока недоступен.</div>
+  ) : (
+    <div className="chart-box">
+      <ResponsiveContainer width="100%" height={320}>
+        <LineChart data={forecastChartData}>
+          <CartesianGrid strokeDasharray="3 3" />
+          <XAxis dataKey="year" />
+          <YAxis />
+          <Tooltip />
+          <Legend />
+          {forecastData.series.map((item, index) => (
+            <Line
+              key={item?.label || index}
+              type="monotone"
+              dataKey={item?.label || `series_${index + 1}`}
+              stroke={CHART_COLORS[index % CHART_COLORS.length]}
+              strokeWidth={3}
+              dot={{ r: 4 }}
+              activeDot={{ r: 6 }}
+            />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  )}
+</div>
 
         {/* БЛОК 4 */}
         <div className="result-section">
@@ -301,8 +436,7 @@ export default function ResultPage() {
           )}
         </div>
 
-        <div className="result-footer-note">
-        </div>
+        <div className="result-footer-note"></div>
       </div>
     </div>
   );
