@@ -109,23 +109,23 @@ export default function TestPage() {
             }))
           : [];
 
-        const normalizedSdg = Array.isArray(sdgQuestions)
-          ? sdgQuestions.map((q, index) => ({
-              id: `sdg_${q.sdgNumber}_${index + 1}`,
-              originalId: index + 1,
-              text: q.text,
-              is_general: false,
-              weight: q.weight ?? 0,
-              sdg_number: q.sdgNumber,
-              answers: Array.isArray(q.answers)
-                ? q.answers.map((ans, ansIndex) => ({
-                    id: ansIndex + 1,
-                    text: ans.text,
-                    score: ans.score,
-                  }))
-                : [],
-            }))
-          : [];
+ const normalizedSdg = Array.isArray(sdgQuestions)
+  ? sdgQuestions.map((q, index) => ({
+      id: `sdg_${q.sdg_Number ?? q.sdg_number ?? q.sdgNumber ?? index + 1}_${index + 1}`,
+      originalId: index + 1,
+      text: q.text ?? "",
+      is_general: false,
+      weight: Number(q.weight) || 0,
+      sdg_number: Number(q.sdg_Number ?? q.sdg_number ?? q.sdgNumber),
+      answers: Array.isArray(q.answers)
+        ? q.answers.map((ans, ansIndex) => ({
+            id: ans.id ?? ansIndex + 1,
+            text: ans.text ?? "",
+            score: Number(ans.score) || 0,
+          }))
+        : [],
+    }))
+  : [];
 
         setQuestionsData([...normalizedGeneral, ...normalizedSdg]);
         setAnswers({});
@@ -182,8 +182,7 @@ export default function TestPage() {
       setCurrentPage((prev) => prev - 1);
     }
   };
-
- const finishTest = async () => {
+const finishTest = async () => {
   const sdgQuestionsOnly = flatQuestions.filter((q) => !q.is_general);
   const allAnswered = sdgQuestionsOnly.every((q) => answers[q.id]);
 
@@ -192,8 +191,18 @@ export default function TestPage() {
     return;
   }
 
+  const invalidQuestion = sdgQuestionsOnly.find(
+    (q) => !Number.isInteger(q.sdg_number) || q.sdg_number < 1
+  );
+
+  if (invalidQuestion) {
+    console.error("Некорректный SDG-вопрос:", invalidQuestion);
+    alert("Ошибка: у части SDG-вопросов отсутствует корректный sdg_number.");
+    return;
+  }
+
   const totalScore = sdgQuestionsOnly.reduce(
-    (sum, q) => sum + (answers[q.id]?.score || 0),
+    (sum, q) => sum + (Number(answers[q.id]?.score) || 0),
     0
   );
 
@@ -205,12 +214,15 @@ export default function TestPage() {
     submitted_at: new Date().toISOString(),
     answers: sdgQuestionsOnly.map((q) => ({
       sdg_number: q.sdg_number,
-      weight: q.weight,
-      question_text: q.text,
-      answer_text: answers[q.id]?.text,
-      score: answers[q.id]?.score,
+      weight: Number(q.weight) || 0,
+      question_text: q.text || "",
+      answer_text: answers[q.id]?.text || "",
+      score: Number(answers[q.id]?.score) || 0,
     })),
   };
+
+  console.log("=== SURVEY PAYLOAD ===");
+  console.log(JSON.stringify(payload, null, 2));
 
   try {
     const result = await submitSurvey(payload);
