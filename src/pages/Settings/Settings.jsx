@@ -1,0 +1,96 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import "./Settings.css";
+
+export default function Settings() {
+  const { i18n, t } = useTranslation();
+  const [selectedLanguage, setSelectedLanguage] = useState(i18n.language || "ru");
+  const [notifications, setNotifications] = useState({
+    email: true,
+    reports: true,
+    system: false,
+  });
+  const [saved, setSaved] = useState(false);
+
+  const handleLanguageChange = (lang) => {
+    setSelectedLanguage(lang);
+    i18n.changeLanguage(lang);
+    setSaved(false);
+  };
+
+  const handleNotificationChange = (key) => {
+    setNotifications((prev) => ({ ...prev, [key]: !prev[key] }));
+    setSaved(false);
+  };
+
+  const handleSave = (event) => {
+    event.preventDefault();
+    setSaved(true);
+  };
+
+  return (
+    <div className="settings-page">
+      <div className="settings-header">
+        <h1>{t("settingsPageTitle")}</h1>
+        <p>{t("settingsPageDescription")}</p>
+      </div>
+
+      <form className="settings-grid" onSubmit={handleSave}>
+        <div className="settings-card">
+          <div>
+            <h2>{t("settingsLanguageTitle")}</h2>
+            <p>{t("settingsLanguageDescription")}</p>
+          </div>
+          <div className="settings-select-wrapper">
+            <select
+              value={selectedLanguage}
+              onChange={(e) => handleLanguageChange(e.target.value)}
+            >
+              <option value="ru">{t("settingsLanguageOptionRu")}</option>
+              <option value="en">{t("settingsLanguageOptionEn")}</option>
+              <option value="kz">{t("settingsLanguageOptionKz")}</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="settings-card">
+          <div>
+            <h2>{t("settingsNotificationsTitle")}</h2>
+            <p>{t("settingsNotificationsDescription")}</p>
+          </div>
+          <label className="settings-checkbox">
+            <input
+              type="checkbox"
+              checked={notifications.email}
+              onChange={() => handleNotificationChange("email")}
+            />
+            {t("settingsEmailNotifications")}
+          </label>
+          <label className="settings-checkbox">
+            <input
+              type="checkbox"
+              checked={notifications.reports}
+              onChange={() => handleNotificationChange("reports")}
+            />
+            {t("settingsReportNotifications")}
+          </label>
+          <label className="settings-checkbox">
+            <input
+              type="checkbox"
+              checked={notifications.system}
+              onChange={() => handleNotificationChange("system")}
+            />
+            {t("settingsSystemNotifications")}
+          </label>
+        </div>
+
+        <div className="settings-actions">
+          {saved && <div className="settings-saved">{t("settingsSavedMessage")}</div>}
+          <button type="submit" className="settings-save">
+            {t("settingsSaveButton")}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

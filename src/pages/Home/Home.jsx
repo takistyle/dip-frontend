@@ -114,12 +114,23 @@ export default function Home() {
             <p className="stat-label">{t("home.statDeadline")}</p>
             <div className="stat-accent"></div>
           </div>
+        </div>
 
+        <div className="stats-content-row">
           <div className="stat-image" data-reveal>
             <img
-              src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=500&h=500&fit=crop"
+              src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=900&h=720&fit=crop"
               alt={t("home.dataAlt")}
             />
+          </div>
+          <div className="stat-text-card" data-reveal>
+            <h3>{t("home.statsHighlightTitle")}</h3>
+            <p>{t("home.statsHighlightDesc")}</p>
+            <ul>
+              <li>{t("home.statsHighlightBullet1")}</li>
+              <li>{t("home.statsHighlightBullet2")}</li>
+              <li>{t("home.statsHighlightBullet3")}</li>
+            </ul>
           </div>
         </div>
       </section>
@@ -166,14 +177,19 @@ export default function Home() {
         </div>
 
         <div className="split-content">
-          <div className="split-text" data-reveal>
-            <h2>{t("home.aboutTitle")}</h2>
-            <p>{t("home.aboutDesc")}</p>
-            <ul className="features-list">
-              <li>{t("home.feature1")}</li>
-              <li>{t("home.feature2")}</li>
-              <li>{t("home.feature3")}</li>
-            </ul>
+          <div className="split-content-inner" data-reveal>
+            <div className="split-text">
+              <h2>{t("home.aboutTitle", "О платформе")}</h2>
+              <p>{t(
+                "home.aboutDesc",
+                "Единая система мониторинга для государства, бизнеса и общества. Аналитика, показатели и инструменты для долгосрочного развития."
+              )}</p>
+              <ul className="features-list">
+                <li>{t("home.feature1", "Реальные данные в реальном времени")}</li>
+                <li>{t("home.feature2", "Аналитика и прогнозирование")}</li>
+                <li>{t("home.feature3", "Интерактивные дашборды")}</li>
+              </ul>
+            </div>
           </div>
         </div>
       </section>
