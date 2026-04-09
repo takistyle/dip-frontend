@@ -11,32 +11,29 @@ function toISOWithOffset(date = new Date(), offsetMinutes = 300) {
 }
 
 export function buildSurveyPayload({
-  surveyId,
   companyId,
   selectedMap,
-  surveyBase,
+  questions,
 }) {
   const submittedAt = toISOWithOffset(new Date(), 300);
 
-  const answers = [];
-
-  for (const sdg of surveyBase) {
-    for (const q of sdg.questions) {
+  const answers = questions
+    .filter((q) => !q.is_general)
+    .map((q) => {
       const chosenAnswer = selectedMap[q.id];
-      if (!chosenAnswer) continue;
+      if (!chosenAnswer) return null;
 
-      answers.push({
-        question_id: q.id,
+      return {
         sdg_number: q.sdg_number,
         weight: q.weight,
-        answer_id: chosenAnswer.id,
+        question_text: q.text,
+        answer_text: chosenAnswer.text,
         score: chosenAnswer.score,
-      });
-    }
-  }
+      };
+    })
+    .filter(Boolean);
 
   return {
-    survey_id: surveyId,
     company_id: companyId,
     submitted_at: submittedAt,
     answers,

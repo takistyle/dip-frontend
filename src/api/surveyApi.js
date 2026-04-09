@@ -104,6 +104,8 @@ export async function submitSurvey(payload) {
   return { message: text || "Успешно отправлено" };
 }
 
+
+
 export async function getSdgResultsByCompanyId(companyId) {
   const token = localStorage.getItem("token");
 
@@ -175,11 +177,10 @@ export async function getNewsByCompanyId(companyId) {
   }
 
   if (contentType.includes("application/json")) {
-    const data = await res.json();
-    return Array.isArray(data?.news) ? data.news : [];
+    return await res.json();
   }
 
-  return [];
+  return { news: [], recommendedSdgs: [] };
 }
 
 export async function getForecastByCompanyId(companyId) {
