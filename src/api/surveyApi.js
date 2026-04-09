@@ -177,11 +177,10 @@ export async function getNewsByCompanyId(companyId) {
   }
 
   if (contentType.includes("application/json")) {
-    const data = await res.json();
-    return Array.isArray(data?.news) ? data.news : [];
+    return await res.json();
   }
 
-  return [];
+  return { news: [], recommendedSdgs: [] };
 }
 
 export async function getForecastByCompanyId(companyId) {
