@@ -2,10 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import NewsFeed from "../../components/News/News";
 
-/**
- * Home Page - MSI Style with Parallax & Modern Animations
- * Kazakhstan flag colors: Blue & Yellow
- */
+
 export default function Home() {
   const { t } = useTranslation();
 
@@ -16,7 +13,6 @@ export default function Home() {
     setMousePos({ x: e.clientX, y: e.clientY });
   }, []);
 
-  // Setup parallax and reveal animations
   useEffect(() => {
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
 
