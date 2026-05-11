@@ -11,7 +11,9 @@ export default function Header() {
   const { user, logout } = useAuth();
   const { t, i18n } = useTranslation();
   const [langOpen, setLangOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const langRef = useRef(null);
+  const menuRef = useRef(null);
 
   const languageOptions = [
     { code: "ru", label: "Русский" },
@@ -31,6 +33,9 @@ export default function Header() {
       if (langRef.current && !langRef.current.contains(event.target)) {
         setLangOpen(false);
       }
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setMobileMenuOpen(false);
+      }
     };
 
     document.addEventListener("mousedown", handleClickOutside);
@@ -43,13 +48,26 @@ export default function Header() {
     <header className="header-top">
       <div className="header-inner">
 
+        {/* Hamburger Menu Button - Mobile Only */}
+        <button 
+          className="hamburger-menu" 
+          ref={menuRef}
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          aria-label="Открыть меню"
+          aria-expanded={mobileMenuOpen}
+        >
+          <span className={`hamburger-line ${mobileMenuOpen ? 'open' : ''}`}></span>
+          <span className={`hamburger-line ${mobileMenuOpen ? 'open' : ''}`}></span>
+          <span className={`hamburger-line ${mobileMenuOpen ? 'open' : ''}`}></span>
+        </button>
+
         {/* Main Navigation Menu */}
-        <nav className="main-nav">
-          <NavLink to="/">{t("header.about")}</NavLink>
-          <NavLink to="/test">{t("header.testing")}</NavLink>
-          <NavLink to="/reports">{t("header.reports")}</NavLink>
-          {user && <NavLink to="/profile">{t("header.profile")}</NavLink>}
-          {user && <NavLink to="/settings">{t("header.settings")}</NavLink>}
+        <nav className={`main-nav ${mobileMenuOpen ? 'mobile-open' : ''}`}>
+          <NavLink to="/" onClick={() => setMobileMenuOpen(false)}>{t("header.about")}</NavLink>
+          <NavLink to="/test" onClick={() => setMobileMenuOpen(false)}>{t("header.testing")}</NavLink>
+          <NavLink to="/reports" onClick={() => setMobileMenuOpen(false)}>{t("header.reports")}</NavLink>
+          {user && <NavLink to="/profile" onClick={() => setMobileMenuOpen(false)}>{t("header.profile")}</NavLink>}
+          {user && <NavLink to="/settings" onClick={() => setMobileMenuOpen(false)}>{t("header.settings")}</NavLink>}
         </nav>
 
         {/* Right Side */}
