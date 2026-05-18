@@ -1,92 +1,40 @@
-export async function getGeneralQuestions(lang = "ru") {
-  const token = localStorage.getItem("token");
+const PORTAL_API_URL =
+  process.env.REACT_APP_PORTAL_API_URL || "http://localhost:8000";
 
-  const res = await fetch(
-    `http://localhost:3000/api/questionnaire/questions?lang=${lang}`,
-    {
-      method: "GET",
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    }
+function getToken() {
+  return (
+    localStorage.getItem("token") ||
+    localStorage.getItem("access") ||
+    localStorage.getItem("access_token") ||
+    localStorage.getItem("authToken")
   );
-
-  const contentType = res.headers.get("content-type") || "";
-
-  if (!res.ok) {
-    let msg = `Ошибка получения общих вопросов: ${res.status}`;
-
-    try {
-      if (contentType.includes("application/json")) {
-        const err = await res.json();
-        msg = err?.detail || err?.message || JSON.stringify(err);
-      } else {
-        const text = await res.text();
-        if (text) msg = text;
-      }
-    } catch {}
-
-    throw new Error(msg);
-  }
-
-  return contentType.includes("application/json") ? await res.json() : [];
 }
 
-export async function getSdgQuestions(lang = "ru") {
-  const token = localStorage.getItem("token");
+async function request(url, options = {}) {
+  const token = getToken();
 
-  const res = await fetch(
-    `http://localhost:3000/api/questionnaire/sdg-questions?lang=${lang}`,
-    {
-      method: "GET",
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    }
-  );
+  console.log("REQUEST URL:", url);
+  console.log("TOKEN:", token);
 
-  const contentType = res.headers.get("content-type") || "";
-
-  if (!res.ok) {
-    let msg = `Ошибка получения SDG-вопросов: ${res.status}`;
-
-    try {
-      if (contentType.includes("application/json")) {
-        const err = await res.json();
-        msg = err?.detail || err?.message || JSON.stringify(err);
-      } else {
-        const text = await res.text();
-        if (text) msg = text;
-      }
-    } catch {}
-
-    throw new Error(msg);
-  }
-
-  return contentType.includes("application/json") ? await res.json() : [];
-}
-
-export async function submitSurvey(payload) {
-  const token = localStorage.getItem("token");
-
-  const res = await fetch("http://localhost:5000/api/Answers/Memorize", {
-    method: "POST",
+  const res = await fetch(url, {
+    ...options,
+    credentials: "include",
     headers: {
-      "Content-Type": "application/json",
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {}),
     },
-    body: JSON.stringify(payload),
   });
 
   const contentType = res.headers.get("content-type") || "";
 
   if (!res.ok) {
-    let msg = `Ошибка отправки: ${res.status}`;
+    let msg = `Ошибка запроса: ${res.status}`;
 
     try {
       if (contentType.includes("application/json")) {
         const err = await res.json();
-        msg = err?.detail || err?.message || JSON.stringify(err);
+        msg = err?.detail || err?.message || err?.error || JSON.stringify(err);
       } else {
         const text = await res.text();
         if (text) msg = text;
@@ -101,162 +49,37 @@ export async function submitSurvey(payload) {
   }
 
   const text = await res.text();
-  return { message: text || "Успешно отправлено" };
+
+  return text ? { message: text } : null;
 }
 
-
-
-export async function getSdgResultsByCompanyId(companyId) {
-  const token = localStorage.getItem("token");
-
-  const res = await fetch(
-    `http://localhost:5000/api/Answers/GetByCompany/${companyId}`,
-    {
-      method: "GET",
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    }
-  );
-
-  const contentType = res.headers.get("content-type") || "";
-
-  if (!res.ok) {
-    let msg = `Ошибка получения результатов: ${res.status}`;
-
-    try {
-      if (contentType.includes("application/json")) {
-        const err = await res.json();
-        msg = err?.detail || err?.message || JSON.stringify(err);
-      } else {
-        const text = await res.text();
-        if (text) msg = text;
-      }
-    } catch {}
-
-    throw new Error(msg);
-  }
-
-  if (contentType.includes("application/json")) {
-    return await res.json();
-  }
-
-  const text = await res.text();
-  return text ? { message: text } : [];
+export async function getGeneralQuestions(lang = "ru") {
+  return request(`${PORTAL_API_URL}/portal/general-questions/?lang=${lang}`);
 }
 
-export async function getNewsByCompanyId(companyId) {
-  const token = localStorage.getItem("token");
-
-  const res = await fetch(
-    `http://localhost:5000/api/News/GetNews/${companyId}`,
-    {
-      method: "GET",
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    }
-  );
-
-  const contentType = res.headers.get("content-type") || "";
-
-  if (!res.ok) {
-    let msg = `Ошибка получения новостей: ${res.status}`;
-
-    try {
-      if (contentType.includes("application/json")) {
-        const err = await res.json();
-        msg = err?.detail || err?.message || JSON.stringify(err);
-      } else {
-        const text = await res.text();
-        if (text) msg = text;
-      }
-    } catch {}
-
-    throw new Error(msg);
-  }
-
-  if (contentType.includes("application/json")) {
-    return await res.json();
-  }
-
-  return { news: [], recommendedSdgs: [] };
+export async function getSdgQuestions(lang = "ru") {
+  return request(`${PORTAL_API_URL}/portal/sdg-goals/?lang=${lang}`);
 }
 
-export async function getForecastByCompanyId(companyId) {
-  const token = localStorage.getItem("token");
-
-  const res = await fetch(
-    `http://localhost:5000/api/Forecast/multiyear/${companyId}`,
-    {
-      method: "GET",
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    }
-  );
-
-  const contentType = res.headers.get("content-type") || "";
-
-  if (!res.ok) {
-    let msg = `Ошибка получения прогноза: ${res.status}`;
-
-    try {
-      if (contentType.includes("application/json")) {
-        const err = await res.json();
-        msg = err?.detail || err?.message || JSON.stringify(err);
-      } else {
-        const text = await res.text();
-        if (text) msg = text;
-      }
-    } catch {}
-
-    throw new Error(msg);
-  }
-
-  if (contentType.includes("application/json")) {
-    return await res.json();
-  }
-
-  const text = await res.text();
-  return text ? { message: text } : { labels: [], series: [] };
+export async function submitSurvey(payload) {
+  return request(`${PORTAL_API_URL}/portal/questionnaire-result/`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
-export async function getAiAnalysisByCompanyId(companyId, language = "ru") {
-  const token = localStorage.getItem("token");
-
-  const res = await fetch(
-    `http://localhost:5000/api/OpenAiChat?companyId=${companyId}&language=${language}`,
-    {
-      method: "POST",
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    }
+export async function getQuestionnaireRecommendations(submittedId) {
+  return request(
+    `${PORTAL_API_URL}/portal/questionnaire/${submittedId}/recommendations/`
   );
+}
 
-  const contentType = res.headers.get("content-type") || "";
+export async function getQuestionnaireStatus(submittedId) {
+  return request(
+    `${PORTAL_API_URL}/portal/questionnaire/${submittedId}/status/`
+  );
+}
 
-  if (!res.ok) {
-    let msg = `Ошибка получения AI-анализа: ${res.status}`;
-
-    try {
-      if (contentType.includes("application/json")) {
-        const err = await res.json();
-        msg = err?.detail || err?.message || JSON.stringify(err);
-      } else {
-        const text = await res.text();
-        if (text) msg = text;
-      }
-    } catch {}
-
-    throw new Error(msg);
-  }
-
-  if (contentType.includes("application/json")) {
-    return await res.json();
-  }
-
-  const text = await res.text();
-  return { answer: text || "Анализ недоступен" };
+export async function getAllQuestionnaireResults() {
+  return request(`${PORTAL_API_URL}/portal/questionnaire/results/`);
 }

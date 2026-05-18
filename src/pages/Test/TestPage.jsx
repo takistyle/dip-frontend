@@ -5,17 +5,39 @@ import {
   submitSurvey,
   getGeneralQuestions,
   getSdgQuestions,
+  getQuestionnaireRecommendations,
 } from "../../api/surveyApi";
 import "./TestPage.css";
 
 const QUESTIONS_PER_PAGE = 7;
-const normalizeApiLang = (value) => {
-  const normalized = String(value || "ru").toLowerCase().split("-")[0];
 
-  if (normalized === "kk" || normalized === "kz") return "kz";
-  if (normalized === "en") return "en";
-  return "ru";
-};
+const DEFAULT_ANSWER_OPTIONS = [
+  {
+    id: 1,
+    text: "Не реализовано",
+    score: 1,
+  },
+  {
+    id: 2,
+    text: "Реализовано частично",
+    score: 2,
+  },
+  {
+    id: 3,
+    text: "Средний уровень реализации",
+    score: 3,
+  },
+  {
+    id: 4,
+    text: "Реализовано в значительной степени",
+    score: 4,
+  },
+  {
+    id: 5,
+    text: "Полностью реализовано",
+    score: 5,
+  },
+];
 
 const BUBBLE_CONFIG = [
   {
@@ -55,77 +77,154 @@ const BUBBLE_CONFIG = [
   },
 ];
 
+const normalizeApiLang = (value) => {
+  const normalized = String(value || "ru").toLowerCase().split("-")[0];
+
+  if (normalized === "kk" || normalized === "kz") return "kz";
+  if (normalized === "en") return "en";
+  return "ru";
+};
+
+function normalizeArray(data) {
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.results)) return data.results;
+  if (Array.isArray(data?.data)) return data.data;
+  if (Array.isArray(data?.questions)) return data.questions;
+  if (Array.isArray(data?.goals)) return data.goals;
+  return [];
+}
+
+function normalizeOptions(options) {
+  if (!Array.isArray(options)) return [];
+
+  return options.map((opt, index) => ({
+    id: opt.id ?? opt.answer_id ?? opt.answerId ?? index + 1,
+    text:
+      opt.text ??
+      opt.answer_text ??
+      opt.answerText ??
+      opt.title ??
+      opt.name ??
+      opt.label ??
+      `Ответ ${index + 1}`,
+    score: Number(opt.score ?? opt.value ?? opt.id ?? index + 1),
+  }));
+}
+
+function getQuestionText(q, index, fallbackPrefix) {
+  return (
+    q.text ??
+    q.question_text ??
+    q.questionText ??
+    q.title ??
+    q.name ??
+    `${fallbackPrefix} ${index + 1}`
+  );
+}
+
+function getSdgNumber(q) {
+  return Number(
+    q.sdg_Number ??
+      q.sdg_number ??
+      q.sdgNumber ??
+      q.sdg ??
+      q.number
+  );
+}
+
+function extractSdgQuestions(sdg) {
+  if (Array.isArray(sdg.questions)) return sdg.questions;
+  if (Array.isArray(sdg.sdg_questions)) return sdg.sdg_questions;
+  if (Array.isArray(sdg.sdgQuestions)) return sdg.sdgQuestions;
+  if (Array.isArray(sdg.items)) return sdg.items;
+  return [];
+}
+
 export default function TestPage() {
   const navigate = useNavigate();
 
   const [lang, setLang] = useState(() => normalizeApiLang(i18n.language));
-  
   const [questionsData, setQuestionsData] = useState([]);
   const [answers, setAnswers] = useState({});
   const [currentPage, setCurrentPage] = useState(0);
 
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
   useEffect(() => {
-  const handleLanguageChange = (lng) => {
-    setLang(normalizeApiLang(lng));
-  };
+    const handleLanguageChange = (lng) => {
+      setLang(normalizeApiLang(lng));
+    };
 
-  i18n.on("languageChanged", handleLanguageChange);
+    i18n.on("languageChanged", handleLanguageChange);
 
-  return () => {
-    i18n.off("languageChanged", handleLanguageChange);
-  };
-}, []);
+    return () => {
+      i18n.off("languageChanged", handleLanguageChange);
+    };
+  }, []);
 
- 
-   
   useEffect(() => {
     const loadQuestions = async () => {
       try {
         setLoading(true);
         setError("");
 
-        const [generalQuestions, sdgQuestions] = await Promise.all([
+        const [generalResponse, sdgResponse] = await Promise.all([
           getGeneralQuestions(lang),
           getSdgQuestions(lang),
         ]);
 
-        const normalizedGeneral = Array.isArray(generalQuestions)
-          ? generalQuestions.map((q) => ({
-              id: `general_${q.id}`,
-              originalId: q.id,
-              text: q.text,
-              is_general: true,
-              weight: 0,
-              sdg_number: null,
-              answers: Array.isArray(q.options)
-                ? q.options.map((opt) => ({
-                    id: opt.id,
-                    text: opt.text,
-                    score: opt.id,
-                  }))
-                : [],
-            }))
-          : [];
+        console.log("GENERAL QUESTIONS:", generalResponse);
+        console.log("SDG GOALS:", sdgResponse);
 
- const normalizedSdg = Array.isArray(sdgQuestions)
-  ? sdgQuestions.map((q, index) => ({
-      id: `sdg_${q.sdg_Number ?? q.sdg_number ?? q.sdgNumber ?? index + 1}_${index + 1}`,
-      originalId: index + 1,
-      text: q.text ?? "",
-      is_general: false,
-      weight: Number(q.weight) || 0,
-      sdg_number: Number(q.sdg_Number ?? q.sdg_number ?? q.sdgNumber),
-      answers: Array.isArray(q.answers)
-        ? q.answers.map((ans, ansIndex) => ({
-            id: ans.id ?? ansIndex + 1,
-            text: ans.text ?? "",
-            score: Number(ans.score) || 0,
-          }))
-        : [],
-    }))
-  : [];
+        const generalQuestions = normalizeArray(generalResponse);
+        const sdgGoals = normalizeArray(sdgResponse);
+
+        const normalizedGeneral = generalQuestions.map((q, index) => {
+          const questionOptions =
+            Array.isArray(q.options) && q.options.length
+              ? q.options
+              : Array.isArray(q.answers) && q.answers.length
+              ? q.answers
+              : DEFAULT_ANSWER_OPTIONS;
+
+          return {
+            id: `general_${q.id ?? index + 1}`,
+            originalId: q.id ?? index + 1,
+            text: getQuestionText(q, index, "Общий вопрос"),
+            is_general: true,
+            weight: 0,
+            sdg_number: null,
+            answers: normalizeOptions(questionOptions),
+          };
+        });
+
+        const normalizedSdg = sdgGoals.flatMap((sdg, sdgIndex) => {
+          const sdgNumber = getSdgNumber(sdg) || sdg.id || sdgIndex + 1;
+          const innerQuestions = extractSdgQuestions(sdg);
+
+          return innerQuestions.map((q, qIndex) => {
+            const questionOptions =
+              Array.isArray(q.answers) && q.answers.length
+                ? q.answers
+                : Array.isArray(q.options) && q.options.length
+                ? q.options
+                : DEFAULT_ANSWER_OPTIONS;
+
+            return {
+              id: `sdg_${sdgNumber}_${q.id ?? qIndex + 1}`,
+              originalId: q.id ?? q.question_id ?? q.questionId ?? qIndex + 1,
+              text: getQuestionText(q, qIndex, `SDG ${sdgNumber} вопрос`),
+              is_general: false,
+              weight: Number(q.weight ?? sdg.weight) || 0,
+              sdg_number: Number(
+                q.sdg_number ?? q.sdgNumber ?? q.sdg ?? sdgNumber
+              ),
+              answers: normalizeOptions(questionOptions),
+            };
+          });
+        });
 
         setQuestionsData([...normalizedGeneral, ...normalizedSdg]);
         setAnswers({});
@@ -182,66 +281,108 @@ export default function TestPage() {
       setCurrentPage((prev) => prev - 1);
     }
   };
-const finishTest = async () => {
-  const sdgQuestionsOnly = flatQuestions.filter((q) => !q.is_general);
-  const allAnswered = sdgQuestionsOnly.every((q) => answers[q.id]);
 
-  if (!allAnswered) {
-    alert("Ответьте на все вопросы перед отправкой");
-    return;
-  }
+  const waitForRecommendations = async (submittedId, maxAttempts = 10) => {
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      console.log(`Проверка рекомендаций (${attempt}/${maxAttempts})`);
 
-  const invalidQuestion = sdgQuestionsOnly.find(
-    (q) => !Number.isInteger(q.sdg_number) || q.sdg_number < 1
-  );
+      const data = await getQuestionnaireRecommendations(submittedId);
 
-  if (invalidQuestion) {
-    console.error("Некорректный SDG-вопрос:", invalidQuestion);
-    alert("Ошибка: у части SDG-вопросов отсутствует корректный sdg_number.");
-    return;
-  }
+      console.log("RECOMMENDATIONS RESPONSE:", data);
 
-  const totalScore = sdgQuestionsOnly.reduce(
-    (sum, q) => sum + (Number(answers[q.id]?.score) || 0),
-    0
-  );
+      if (data?.status !== "processing") {
+        return data;
+      }
 
-  const maxScore = sdgQuestionsOnly.length * 5;
-  const percent = Math.round((totalScore / maxScore) * 100);
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
 
-  const payload = {
-    company_id: 1,
-    submitted_at: new Date().toISOString(),
-    answers: sdgQuestionsOnly.map((q) => ({
-      sdg_number: q.sdg_number,
-      weight: Number(q.weight) || 0,
-      question_text: q.text || "",
-      answer_text: answers[q.id]?.text || "",
-      score: Number(answers[q.id]?.score) || 0,
-    })),
+    return await getQuestionnaireRecommendations(submittedId);
   };
 
-  console.log("=== SURVEY PAYLOAD ===");
-  console.log(JSON.stringify(payload, null, 2));
+  const finishTest = async () => {
+    const sdgQuestionsOnly = flatQuestions.filter((q) => !q.is_general);
 
-  try {
-    const result = await submitSurvey(payload);
+    const allAnswered = flatQuestions.every((q) => answers[q.id]);
 
-    navigate("/test/result", {
-      state: {
-        score: totalScore,
-        maxScore,
-        percent,
-        payload,
-        backendResult: result,
-        companyId: payload.company_id,
-      },
-    });
-  } catch (error) {
-    console.error(error);
-    alert(error.message || "Ошибка отправки анкеты");
-  }
-};
+    if (!allAnswered) {
+      alert("Ответьте на все вопросы перед отправкой");
+      return;
+    }
+
+    const invalidQuestion = sdgQuestionsOnly.find(
+      (q) => !Number.isInteger(q.sdg_number) || q.sdg_number < 1
+    );
+
+    if (invalidQuestion) {
+      console.error("Некорректный SDG-вопрос:", invalidQuestion);
+      alert("Ошибка: у части SDG-вопросов отсутствует корректный sdg_number.");
+      return;
+    }
+
+    const totalScore = sdgQuestionsOnly.reduce(
+      (sum, q) => sum + (Number(answers[q.id]?.score) || 0),
+      0
+    );
+
+    const maxScore = sdgQuestionsOnly.length * 5;
+    const percent = maxScore ? Math.round((totalScore / maxScore) * 100) : 0;
+
+    const payload = {
+      language: lang,
+      submitted_at: new Date().toISOString(),
+      answers: sdgQuestionsOnly.map((q) => ({
+        question_id: q.originalId,
+        sdg_number: q.sdg_number,
+        weight: Number(q.weight) || 0,
+        question_text: q.text || "",
+        answer_text: answers[q.id]?.text || "",
+        score: Number(answers[q.id]?.score) || 0,
+      })),
+    };
+
+    console.log("=== SURVEY PAYLOAD ===");
+    console.log(JSON.stringify(payload, null, 2));
+
+    try {
+      setSubmitting(true);
+
+      const result = await submitSurvey(payload);
+
+      const submittedId =
+        result?.submission_id ??
+        result?.submitted_id ??
+        result?.id ??
+        result?.questionnaire_id ??
+        result?.data?.submission_id ??
+        result?.data?.submitted_id ??
+        result?.data?.id ??
+        null;
+
+      let recommendations = null;
+
+      if (submittedId) {
+        recommendations = await waitForRecommendations(submittedId);
+      }
+
+      navigate("/test/result", {
+        state: {
+          score: totalScore,
+          maxScore,
+          percent,
+          payload,
+          backendResult: result,
+          submittedId,
+          recommendations,
+        },
+      });
+    } catch (error) {
+      console.error(error);
+      alert(error.message || "Ошибка отправки анкеты");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const isLastPage = currentPage === totalPages - 1;
   const canProceed = pageAnsweredCount === pageQuestions.length;
@@ -269,8 +410,7 @@ const finishTest = async () => {
       </div>
 
       <div className="tp-header">
-        <div className="tp-header-left">
-        </div>
+        <div className="tp-header-left" />
 
         <div className="tp-header-right">
           <span className="tp-answered">
@@ -288,7 +428,8 @@ const finishTest = async () => {
             <div key={question.id} className="tp-card">
               <div className="tp-card-header">
                 <span className="tp-question-label">
-                  {question.is_general ? "Общий вопрос" : "Критерий"} {globalIdx}
+                  {question.is_general ? "Общий вопрос" : "Критерий"}{" "}
+                  {globalIdx}
                 </span>
               </div>
 
@@ -329,7 +470,9 @@ const finishTest = async () => {
               ) : (
                 <div className="tp-scale-section">
                   <div className="tp-scale-labels">
-                    <span className="tp-label tp-label--low">Не реализовано</span>
+                    <span className="tp-label tp-label--low">
+                      Не реализовано
+                    </span>
                     <span className="tp-label tp-label--high">
                       Полностью реализовано
                     </span>
@@ -382,17 +525,8 @@ const finishTest = async () => {
         <button
           className="tp-nav-btn tp-nav-btn--prev"
           onClick={handlePrevPage}
-          disabled={currentPage === 0}
+          disabled={currentPage === 0 || submitting}
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <path
-              d="M10 3L5 8l5 5"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
           Назад
         </button>
 
@@ -406,35 +540,17 @@ const finishTest = async () => {
           <button
             className="tp-nav-btn tp-nav-btn--finish"
             onClick={finishTest}
-            disabled={!canProceed}
+            disabled={!canProceed || submitting}
           >
-            Завершить
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path
-                d="M3 8l4 4 6-6"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            {submitting ? "Ожидание результата..." : "Завершить"}
           </button>
         ) : (
           <button
             className="tp-nav-btn tp-nav-btn--next"
             onClick={handleNextPage}
-            disabled={!canProceed}
+            disabled={!canProceed || submitting}
           >
             Далее
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <path
-                d="M6 3l5 5-5 5"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
           </button>
         )}
       </div>
