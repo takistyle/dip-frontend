@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from "react-i18next";
+import { isAdminUser } from "../../utils/auth";
 import "./Header.css";
 
 /**
@@ -22,6 +23,11 @@ export default function Header() {
   ];
 
   const currentLang = i18n.language?.slice(0, 2) || "ru";
+  const adminLabelByLang = {
+    ru: "Админ-панель",
+    en: "Admin panel",
+    kz: "Әкімші панелі",
+  };
 
   const changeLanguage = (lng) => {
     i18n.changeLanguage(lng);
@@ -43,6 +49,8 @@ export default function Header() {
   }, []);
 
   const currentLanguageLabel = languageOptions.find((item) => item.code === currentLang)?.label || "Русский";
+  const isAdmin = isAdminUser(user);
+  const adminLabel = adminLabelByLang[currentLang] || adminLabelByLang.ru;
 
   return (
     <header className="header-top">
@@ -68,6 +76,7 @@ export default function Header() {
           <NavLink to="/reports" onClick={() => setMobileMenuOpen(false)}>{t("header.reports")}</NavLink>
           {user && <NavLink to="/profile" onClick={() => setMobileMenuOpen(false)}>{t("header.profile")}</NavLink>}
           {user && <NavLink to="/settings" onClick={() => setMobileMenuOpen(false)}>{t("header.settings")}</NavLink>}
+          {isAdmin && <NavLink to="/admin" onClick={() => setMobileMenuOpen(false)}>{adminLabel}</NavLink>}
         </nav>
 
         {/* Right Side */}
