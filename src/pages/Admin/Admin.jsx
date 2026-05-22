@@ -7,6 +7,7 @@ import "./Admin.css";
 const USER_EMPTY = {
   username: "",
   email: "",
+  password: "",
   active: true,
 };
 
@@ -155,10 +156,30 @@ export default function Admin() {
   const { i18n } = useTranslation();
   const currentLang = (i18n.language || "ru").slice(0, 2);
   const ui = DICT[currentLang] || DICT.ru;
+  const caps = adminApi.getCapabilities();
+  const resetOverridesLabel =
+    currentLang === "ru"
+      ? "Сбросить локальные правки"
+      : currentLang === "kz"
+      ? "Жергілікті түзетулерді өшіру"
+      : "Reset local edits";
+  const resetOverridesConfirm =
+    currentLang === "ru"
+      ? "Сбросить все локальные правки вопросов и загрузить чистые данные с backend?"
+      : currentLang === "kz"
+      ? "Сұрақтар бойынша барлық жергілікті түзетулерді өшіріп, backend-тен таза деректерді жүктейсіз бе?"
+      : "Reset all local question edits and reload clean backend data?";
+  const resetOverridesError =
+    currentLang === "ru"
+      ? "Не удалось сбросить локальные правки"
+      : currentLang === "kz"
+      ? "Жергілікті түзетулерді өшіру мүмкін болмады"
+      : "Failed to reset local edits";
 
   const [tab, setTab] = useState("users");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [questionActionLoading, setQuestionActionLoading] = useState(false);
 
   const [users, setUsers] = useState([]);
   const [questions, setQuestions] = useState([]);
@@ -213,12 +234,24 @@ export default function Admin() {
       setError(ui.errorUserRequired);
       return;
     }
+    if (!editingUserId && !userForm.password.trim()) {
+      setError("Введите пароль для нового пользователя");
+      return;
+    }
 
     try {
       if (editingUserId) {
+        if (!caps.users.update) {
+          setError(caps.users.reason);
+          return;
+        }
         const updated = await adminApi.updateUser(editingUserId, userForm);
         setUsers((prev) => prev.map((item) => (item.id === editingUserId ? updated : item)));
       } else {
+        if (!caps.users.create) {
+          setError(caps.users.reason);
+          return;
+        }
         const created = await adminApi.createUser(userForm);
         setUsers((prev) => [created, ...prev]);
       }
@@ -230,15 +263,24 @@ export default function Admin() {
   };
 
   const onEditUser = (item) => {
+    if (!caps.users.update) {
+      setError(caps.users.reason);
+      return;
+    }
     setEditingUserId(item.id);
     setUserForm({
       username: item.username || "",
       email: item.email || "",
+      password: "",
       active: item.active !== false,
     });
   };
 
   const onDeleteUser = async (userId) => {
+    if (!caps.users.delete) {
+      setError(caps.users.reason);
+      return;
+    }
     await adminApi.deleteUser(userId);
     setUsers((prev) => prev.filter((item) => item.id !== userId));
     if (editingUserId === userId) resetUserForm();
@@ -267,6 +309,14 @@ export default function Admin() {
   const onSubmitQuestion = async (event) => {
     event.preventDefault();
     setError("");
+    if (!caps.questions.create && !editingQuestionId) {
+      setError(caps.questions.reason);
+      return;
+    }
+    if (!caps.questions.update && editingQuestionId) {
+      setError(caps.questions.reason);
+      return;
+    }
 
     const hasQuestionText = Object.values(questionForm.texts).some((text) => text.trim().length > 0);
     if (!hasQuestionText) {
@@ -309,6 +359,10 @@ export default function Admin() {
   };
 
   const onEditQuestion = (item) => {
+    if (!caps.questions.update) {
+      setError(caps.questions.reason);
+      return;
+    }
     setEditingQuestionId(item.id);
     setQuestionForm({
       type: item.type || "general",
@@ -325,9 +379,29 @@ export default function Admin() {
   };
 
   const onDeleteQuestion = async (questionId) => {
+    if (!caps.questions.delete) {
+      setError(caps.questions.reason);
+      return;
+    }
     await adminApi.deleteQuestion(questionId);
     setQuestions((prev) => prev.filter((item) => item.id !== questionId));
     if (editingQuestionId === questionId) resetQuestionForm();
+  };
+
+  const onResetQuestionOverrides = async () => {
+    if (!window.confirm(resetOverridesConfirm)) return;
+    setError("");
+    setQuestionActionLoading(true);
+    try {
+      await adminApi.resetQuestionOverrides();
+      const questionsData = await adminApi.getQuestions();
+      setQuestions(questionsData);
+      resetQuestionForm();
+    } catch (err) {
+      setError(err?.message || resetOverridesError);
+    } finally {
+      setQuestionActionLoading(false);
+    }
   };
 
   if (loading) {
@@ -379,6 +453,17 @@ export default function Admin() {
                 />
               </label>
 
+              {!editingUserId && (
+                <label>
+                  Password
+                  <input
+                    type="password"
+                    value={userForm.password}
+                    onChange={(e) => setUserForm((prev) => ({ ...prev, password: e.target.value }))}
+                  />
+                </label>
+              )}
+
               <label className="checkbox-row">
                 <input
                   type="checkbox"
@@ -420,12 +505,16 @@ export default function Admin() {
                       <td>{item.email}</td>
                       <td>{item.active ? ui.active : ui.blocked}</td>
                       <td className="row-actions">
-                        <button type="button" onClick={() => onEditUser(item)}>
-                          {ui.edit}
-                        </button>
-                        <button type="button" className="danger" onClick={() => onDeleteUser(item.id)}>
-                          {ui.del}
-                        </button>
+                        {caps.users.update && (
+                          <button type="button" onClick={() => onEditUser(item)}>
+                            {ui.edit}
+                          </button>
+                        )}
+                        {caps.users.delete && (
+                          <button type="button" className="danger" onClick={() => onDeleteUser(item.id)}>
+                            {ui.del}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -440,6 +529,7 @@ export default function Admin() {
         <div className="admin-grid">
           <section className="admin-card">
             <h2>{editingQuestionId ? ui.questionsEdit : ui.questionsCreate}</h2>
+            {(editingQuestionId || caps.questions.create) ? (
             <form onSubmit={onSubmitQuestion} className="admin-form">
               <label>
                 {ui.questionType}
@@ -534,20 +624,28 @@ export default function Admin() {
 
               <label>
                 {ui.answerOptions}
-                <div className="option-row">
-                  <input
-                    type="text"
-                    placeholder={ui.optionPlaceholder}
-                    value={questionForm.optionInput}
-                    onChange={(e) =>
-                      setQuestionForm((prev) => ({ ...prev, optionInput: e.target.value }))
-                    }
-                  />
-                  <button type="button" className="secondary add-option-btn" onClick={addOption}>
-                    {ui.addOption}
-                  </button>
-                </div>
-                <small className="options-help">{ui.optionsHelp}</small>
+                {caps.questions.create ? (
+                  <>
+                    <div className="option-row">
+                      <input
+                        type="text"
+                        placeholder={ui.optionPlaceholder}
+                        value={questionForm.optionInput}
+                        onChange={(e) =>
+                          setQuestionForm((prev) => ({ ...prev, optionInput: e.target.value }))
+                        }
+                      />
+                      <button type="button" className="secondary add-option-btn" onClick={addOption}>
+                        {ui.addOption}
+                      </button>
+                    </div>
+                    <small className="options-help">{ui.optionsHelp}</small>
+                  </>
+                ) : (
+                  <small className="options-help">
+                    В безопасном режиме доступно редактирование существующих подписей вариантов.
+                  </small>
+                )}
               </label>
 
               {questionForm.options.length > 0 && (
@@ -567,9 +665,11 @@ export default function Admin() {
                           }))
                         }
                       />
-                      <button type="button" className="danger" onClick={() => removeOption(option.id)}>
-                        {ui.del}
-                      </button>
+                      {caps.questions.create && (
+                        <button type="button" className="danger" onClick={() => removeOption(option.id)}>
+                          {ui.del}
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -584,20 +684,33 @@ export default function Admin() {
                 )}
               </div>
             </form>
+            ) : (
+              <p>Выберите вопрос в таблице и нажмите «{ui.edit}», чтобы отредактировать текст и переводы.</p>
+            )}
           </section>
 
           <section className="admin-card">
             <div className="card-head">
               <h2>{ui.list}</h2>
-              <select
-                value={questionFilter}
-                onChange={(e) => setQuestionFilter(e.target.value)}
-                className="filter-select"
-              >
-                <option value="all">{ui.all}</option>
-                <option value="general">general</option>
-                <option value="sdg">sdg</option>
-              </select>
+              <div className="card-controls">
+                <button
+                  type="button"
+                  className="secondary reset-overrides-btn"
+                  onClick={onResetQuestionOverrides}
+                  disabled={questionActionLoading}
+                >
+                  {questionActionLoading ? "..." : resetOverridesLabel}
+                </button>
+                <select
+                  value={questionFilter}
+                  onChange={(e) => setQuestionFilter(e.target.value)}
+                  className="filter-select"
+                >
+                  <option value="all">{ui.all}</option>
+                  <option value="general">general</option>
+                  <option value="sdg">sdg</option>
+                </select>
+              </div>
             </div>
 
             <div className="table-wrap">
@@ -621,16 +734,20 @@ export default function Admin() {
                       <td>{item.sdgNumber ?? "-"}</td>
                       <td>{item.weight ?? "-"}</td>
                       <td className="row-actions">
-                        <button type="button" onClick={() => onEditQuestion(item)}>
-                          {ui.edit}
-                        </button>
-                        <button
-                          type="button"
-                          className="danger"
-                          onClick={() => onDeleteQuestion(item.id)}
-                        >
-                          {ui.del}
-                        </button>
+                        {caps.questions.update && (
+                          <button type="button" onClick={() => onEditQuestion(item)}>
+                            {ui.edit}
+                          </button>
+                        )}
+                        {caps.questions.delete && (
+                          <button
+                            type="button"
+                            className="danger"
+                            onClick={() => onDeleteQuestion(item.id)}
+                          >
+                            {ui.del}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}

@@ -1,11 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { useTranslation } from "react-i18next";
 import "./Profile.css";
 
 export default function Profile() {
   const { user } = useAuth();
-  const { i18n } = useTranslation();
 
   const [activeTab, setActiveTab] = useState("info");
   const [editing, setEditing] = useState(false);
