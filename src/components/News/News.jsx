@@ -15,7 +15,7 @@ function NewsFeed() {
         );
 
         if (!response.ok) {
-          throw new Error(`Ошибка: ${response.status}`);
+          throw new Error(`РћС€РёР±РєР°: ${response.status}`);
         }
 
         const data = await response.json();
@@ -30,9 +30,9 @@ function NewsFeed() {
     fetchNews();
   }, []);
 
-  if (loading) return <p>Загрузка новостей...</p>;
-  if (error) return <p>Ошибка: {error}</p>;
-  if (!news.length) return <p>Новостей нет</p>;
+  if (loading) return <p>Р—Р°РіСЂСѓР·РєР° РЅРѕРІРѕСЃС‚РµР№...</p>;
+  if (error) return <p>РћС€РёР±РєР°: {error}</p>;
+  if (!news.length) return <p>РќРѕРІРѕСЃС‚РµР№ РЅРµС‚</p>;
 
   const mainNews = news.slice(0, 2);
   const sideNews = news.slice(2);
@@ -49,23 +49,23 @@ function NewsFeed() {
   return (
     <div className="news">
       <div className="news-header">
-        <h1>Новости</h1>
-        <a href="#" className="news-all-link">Все новости</a>
+        <h1>РќРѕРІРѕСЃС‚Рё</h1>
+        <button type="button" className="news-all-link">Р’СЃРµ РЅРѕРІРѕСЃС‚Рё</button>
       </div>
 
       <div className="news-grid">
         <div className="news-main">
           {mainNews.map((item, index) => (
-            <a 
-              key={index} 
-              href={item.url} 
-              target="_blank" 
+            <a
+              key={index}
+              href={item.url}
+              target="_blank"
               rel="noopener noreferrer"
               className="news-card-main"
             >
               <div className="news-card-image">
-                <img 
-                  src={item.image || "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&h=400&fit=crop"} 
+                <img
+                  src={item.image || "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&h=400&fit=crop"}
                   alt={item.title}
                 />
               </div>
@@ -80,10 +80,10 @@ function NewsFeed() {
 
         <div className="news-side">
           {sideNews.map((item, index) => (
-            <a 
-              key={index} 
-              href={item.url} 
-              target="_blank" 
+            <a
+              key={index}
+              href={item.url}
+              target="_blank"
               rel="noopener noreferrer"
               className="news-card-side"
             >
@@ -101,3 +101,7 @@ function NewsFeed() {
 }
 
 export default NewsFeed;
+
+
+
+
