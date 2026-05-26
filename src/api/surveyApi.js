@@ -20,8 +20,14 @@ async function request(url, options = {}) {
     ...options,
     credentials: "include",
     headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.body
+        ? { "Content-Type": "application/json" }
+        : {}),
+
+      ...(token
+        ? { Authorization: `Bearer ${token}` }
+        : {}),
+
       ...(options.headers || {}),
     },
   });
@@ -34,10 +40,18 @@ async function request(url, options = {}) {
     try {
       if (contentType.includes("application/json")) {
         const err = await res.json();
-        msg = err?.detail || err?.message || err?.error || JSON.stringify(err);
+
+        msg =
+          err?.detail ||
+          err?.message ||
+          err?.error ||
+          JSON.stringify(err);
       } else {
         const text = await res.text();
-        if (text) msg = text;
+
+        if (text) {
+          msg = text;
+        }
       }
     } catch {}
 
@@ -54,11 +68,25 @@ async function request(url, options = {}) {
 }
 
 export async function getGeneralQuestions(lang = "ru") {
-  return request(`${PORTAL_API_URL}/portal/general-questions/?lang=${lang}`);
+  return request(
+    `${PORTAL_API_URL}/portal/general-questions/?lang=${lang}`
+  );
 }
 
 export async function getSdgQuestions(lang = "ru") {
-  return request(`${PORTAL_API_URL}/portal/sdg-goals/?lang=${lang}`);
+  return request(
+    `${PORTAL_API_URL}/portal/sdg-questions/?lang=${lang}`
+  );
+}
+
+export async function submitAdaptiveSurvey(lang = "ru", payload) {
+  return request(
+    `${PORTAL_API_URL}/portal/adaptive-survey/?lang=${lang}`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
 }
 
 export async function submitSurvey(payload) {
@@ -81,5 +109,7 @@ export async function getQuestionnaireStatus(submittedId) {
 }
 
 export async function getAllQuestionnaireResults() {
-  return request(`${PORTAL_API_URL}/portal/questionnaire/results/`);
+  return request(
+    `${PORTAL_API_URL}/portal/questionnaire/results/`
+  );
 }

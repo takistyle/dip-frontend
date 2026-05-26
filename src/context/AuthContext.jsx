@@ -1,57 +1,84 @@
-import React, { createContext, useContext, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { authApi } from "../api/client";
 
 const AuthContext = createContext(null);
 
-function getCookie(name) {
-  const value = `; ${document.cookie}`;
-  const parts = value.split(`; ${name}=`);
+function getStoredUser() {
+  const stored = localStorage.getItem("user");
 
-  if (parts.length === 2) {
-    return parts.pop().split(";").shift();
+  try {
+    return stored ? JSON.parse(stored) : null;
+  } catch {
+    localStorage.removeItem("user");
+    return null;
   }
+}
 
-  return null;
+function getToken() {
+  return (
+    localStorage.getItem("token") ||
+    localStorage.getItem("access") ||
+    localStorage.getItem("access_token") ||
+    localStorage.getItem("authToken")
+  );
+}
+
+function clearAuthStorage() {
+  localStorage.removeItem("token");
+  localStorage.removeItem("access");
+  localStorage.removeItem("access_token");
+  localStorage.removeItem("authToken");
+  localStorage.removeItem("refresh");
+  localStorage.removeItem("user");
 }
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    const stored = localStorage.getItem("user");
+  const [user, setUser] = useState(getStoredUser);
+  const [loading, setLoading] = useState(true);
 
-    try {
-      return stored ? JSON.parse(stored) : null;
-    } catch {
-      localStorage.removeItem("user");
-      return null;
+  useEffect(() => {
+    async function restoreSession() {
+      const storedUser = getStoredUser();
+      const token = getToken();
+
+      if (!storedUser && !token) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        await authApi.refresh();
+
+        if (storedUser) {
+          setUser(storedUser);
+        }
+      } catch (e) {
+        console.warn("Session refresh failed:", e);
+        clearAuthStorage();
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
     }
-  });
+
+    restoreSession();
+  }, []);
 
   const login = async ({ username, password }) => {
     const data = await authApi.login({ username, password });
 
     console.log("LOGIN RESPONSE:", data);
 
-    const cookieAccess = getCookie("access");
-    const cookieRefresh = getCookie("refresh");
-
-    console.log("COOKIE ACCESS:", cookieAccess);
-
     const token =
       data?.token ||
       data?.access ||
       data?.access_token ||
-      data?.key ||
-      data?.auth_token ||
-      cookieAccess ||
-      null;
-
-    if (token) {
-      localStorage.setItem("token", token);
-    }
-
-    if (cookieRefresh) {
-      localStorage.setItem("refresh", cookieRefresh);
-    }
+      getToken();
 
     const isSuccess =
       data?.message === "Success" ||
@@ -70,7 +97,6 @@ export const AuthProvider = ({ children }) => {
       };
 
     localStorage.setItem("user", JSON.stringify(identity));
-
     setUser(identity);
 
     return data;
@@ -93,26 +119,24 @@ export const AuthProvider = ({ children }) => {
       await authApi.logout();
     } catch (e) {
       console.warn("Logout request failed:", e);
+    } finally {
+      clearAuthStorage();
+      setUser(null);
     }
-
-    localStorage.removeItem("token");
-    localStorage.removeItem("refresh");
-    localStorage.removeItem("user");
-
-    setUser(null);
   };
 
   return (
     <AuthContext.Provider
       value={{
         user,
+        loading,
         isAuthenticated: Boolean(user),
         login,
         register,
         logout,
       }}
     >
-      {children}
+      {!loading && children}
     </AuthContext.Provider>
   );
 };

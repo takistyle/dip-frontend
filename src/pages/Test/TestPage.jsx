@@ -3,83 +3,32 @@ import { useState, useCallback, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   submitSurvey,
+  submitAdaptiveSurvey,
   getGeneralQuestions,
-  getSdgQuestions,
   getQuestionnaireRecommendations,
 } from "../../api/surveyApi";
 import "./TestPage.css";
 
-const QUESTIONS_PER_PAGE = 7;
+const QUESTIONS_PER_PAGE = 10;
 
 const DEFAULT_ANSWER_OPTIONS = [
-  {
-    id: 1,
-    text: "Не реализовано",
-    score: 1,
-  },
-  {
-    id: 2,
-    text: "Реализовано частично",
-    score: 2,
-  },
-  {
-    id: 3,
-    text: "Средний уровень реализации",
-    score: 3,
-  },
-  {
-    id: 4,
-    text: "Реализовано в значительной степени",
-    score: 4,
-  },
-  {
-    id: 5,
-    text: "Полностью реализовано",
-    score: 5,
-  },
+  { id: 1, text: "Не реализовано", score: 1 },
+  { id: 2, text: "Реализовано частично", score: 2 },
+  { id: 3, text: "Средний уровень реализации", score: 3 },
+  { id: 4, text: "Реализовано в значительной степени", score: 4 },
+  { id: 5, text: "Полностью реализовано", score: 5 },
 ];
 
 const BUBBLE_CONFIG = [
-  {
-    size: 66,
-    borderColor: "#c0392b",
-    fillColor: "rgba(192,57,43,0.12)",
-    selectedFill: "rgba(192,57,43,0.18)",
-    glow: "rgba(192,57,43,0.25)",
-  },
-  {
-    size: 52,
-    borderColor: "#e67e22",
-    fillColor: "rgba(230,126,34,0.10)",
-    selectedFill: "rgba(230,126,34,0.18)",
-    glow: "rgba(230,126,34,0.2)",
-  },
-  {
-    size: 38,
-    borderColor: "#95a5a6",
-    fillColor: "rgba(149,165,166,0.08)",
-    selectedFill: "rgba(149,165,166,0.18)",
-    glow: "rgba(149,165,166,0.2)",
-  },
-  {
-    size: 52,
-    borderColor: "#2e86c1",
-    fillColor: "rgba(46,134,193,0.10)",
-    selectedFill: "rgba(46,134,193,0.18)",
-    glow: "rgba(46,134,193,0.2)",
-  },
-  {
-    size: 66,
-    borderColor: "#1a5fa8",
-    fillColor: "rgba(26,95,168,0.12)",
-    selectedFill: "rgba(26,95,168,0.18)",
-    glow: "rgba(26,95,168,0.28)",
-  },
+  { size: 66, borderColor: "#c0392b", fillColor: "rgba(192,57,43,0.12)", selectedFill: "rgba(192,57,43,0.18)", glow: "rgba(192,57,43,0.25)" },
+  { size: 52, borderColor: "#e67e22", fillColor: "rgba(230,126,34,0.10)", selectedFill: "rgba(230,126,34,0.18)", glow: "rgba(230,126,34,0.2)" },
+  { size: 38, borderColor: "#95a5a6", fillColor: "rgba(149,165,166,0.08)", selectedFill: "rgba(149,165,166,0.18)", glow: "rgba(149,165,166,0.2)" },
+  { size: 52, borderColor: "#2e86c1", fillColor: "rgba(46,134,193,0.10)", selectedFill: "rgba(46,134,193,0.18)", glow: "rgba(46,134,193,0.2)" },
+  { size: 66, borderColor: "#1a5fa8", fillColor: "rgba(26,95,168,0.12)", selectedFill: "rgba(26,95,168,0.18)", glow: "rgba(26,95,168,0.28)" },
 ];
 
 const normalizeApiLang = (value) => {
   const normalized = String(value || "ru").toLowerCase().split("-")[0];
-
   if (normalized === "kk" || normalized === "kz") return "kz";
   if (normalized === "en") return "en";
   return "ru";
@@ -90,12 +39,13 @@ function normalizeArray(data) {
   if (Array.isArray(data?.results)) return data.results;
   if (Array.isArray(data?.data)) return data.data;
   if (Array.isArray(data?.questions)) return data.questions;
-  if (Array.isArray(data?.goals)) return data.goals;
   return [];
 }
 
 function normalizeOptions(options) {
-  if (!Array.isArray(options)) return [];
+  if (!Array.isArray(options) || !options.length) {
+    return DEFAULT_ANSWER_OPTIONS;
+  }
 
   return options.map((opt, index) => ({
     id: opt.id ?? opt.answer_id ?? opt.answerId ?? index + 1,
@@ -122,30 +72,71 @@ function getQuestionText(q, index, fallbackPrefix) {
   );
 }
 
-function getSdgNumber(q) {
-  return Number(
-    q.sdg_Number ??
-      q.sdg_number ??
-      q.sdgNumber ??
-      q.sdg ??
-      q.number
-  );
+function normalizeGeneralQuestions(generalResponse) {
+  const generalQuestions = normalizeArray(generalResponse);
+
+  return generalQuestions.map((q, index) => ({
+    id: `general_${q.id ?? index + 1}`,
+    originalId: q.id ?? index + 1,
+    text: getQuestionText(q, index, "Общий вопрос"),
+    is_general: true,
+    weight: 0,
+    sdg_number: null,
+    answers: normalizeOptions(q.answers ?? q.options),
+  }));
 }
 
-function extractSdgQuestions(sdg) {
-  if (Array.isArray(sdg.questions)) return sdg.questions;
-  if (Array.isArray(sdg.sdg_questions)) return sdg.sdg_questions;
-  if (Array.isArray(sdg.sdgQuestions)) return sdg.sdgQuestions;
-  if (Array.isArray(sdg.items)) return sdg.items;
+function flattenQuestions(data) {
+  if (Array.isArray(data)) {
+    return data.flatMap((item) => flattenQuestions(item));
+  }
+
+  if (Array.isArray(data?.questions)) {
+    return flattenQuestions(data.questions);
+  }
+
+  if (Array.isArray(data?.data)) {
+    return flattenQuestions(data.data);
+  }
+
+  if (data && typeof data === "object") {
+    return [data];
+  }
+
   return [];
 }
+
+function normalizeAdaptiveQuestions(adaptiveResponse) {
+  const questions = flattenQuestions(adaptiveResponse);
+
+  return questions.map((q, index) => ({
+    id: `sdg_${q.id ?? q.question_id ?? index + 1}`,
+    originalId: q.id ?? q.question_id ?? q.questionId ?? index + 1,
+    text:
+      q.text ??
+      q.question_text ??
+      q.questionText ??
+      q.title ??
+      `ЦУР-вопрос ${index + 1}`,
+    is_general: false,
+    weight: Number(q.weight ?? 0),
+    sdg_number: Number(q.sdg_number ?? q.sdgNumber ?? q.sdg),
+    answers: normalizeOptions(q.answers ?? q.options),
+  }));
+}
+
 
 export default function TestPage() {
   const navigate = useNavigate();
 
   const [lang, setLang] = useState(() => normalizeApiLang(i18n.language));
+  const [testStage, setTestStage] = useState("general");
+
   const [questionsData, setQuestionsData] = useState([]);
   const [answers, setAnswers] = useState({});
+  const [generalAnswers, setGeneralAnswers] = useState({});
+  const [adaptiveResult, setAdaptiveResult] = useState(null);
+
   const [currentPage, setCurrentPage] = useState(0);
 
   const [loading, setLoading] = useState(true);
@@ -165,79 +156,29 @@ export default function TestPage() {
   }, []);
 
   useEffect(() => {
-    const loadQuestions = async () => {
+    const loadGeneralQuestions = async () => {
       try {
         setLoading(true);
         setError("");
 
-        const [generalResponse, sdgResponse] = await Promise.all([
-          getGeneralQuestions(lang),
-          getSdgQuestions(lang),
-        ]);
+        const generalResponse = await getGeneralQuestions(lang);
+        const normalizedGeneral = normalizeGeneralQuestions(generalResponse);
 
-        console.log("GENERAL QUESTIONS:", generalResponse);
-        console.log("SDG GOALS:", sdgResponse);
-
-        const generalQuestions = normalizeArray(generalResponse);
-        const sdgGoals = normalizeArray(sdgResponse);
-
-        const normalizedGeneral = generalQuestions.map((q, index) => {
-          const questionOptions =
-            Array.isArray(q.options) && q.options.length
-              ? q.options
-              : Array.isArray(q.answers) && q.answers.length
-              ? q.answers
-              : DEFAULT_ANSWER_OPTIONS;
-
-          return {
-            id: `general_${q.id ?? index + 1}`,
-            originalId: q.id ?? index + 1,
-            text: getQuestionText(q, index, "Общий вопрос"),
-            is_general: true,
-            weight: 0,
-            sdg_number: null,
-            answers: normalizeOptions(questionOptions),
-          };
-        });
-
-        const normalizedSdg = sdgGoals.flatMap((sdg, sdgIndex) => {
-          const sdgNumber = getSdgNumber(sdg) || sdg.id || sdgIndex + 1;
-          const innerQuestions = extractSdgQuestions(sdg);
-
-          return innerQuestions.map((q, qIndex) => {
-            const questionOptions =
-              Array.isArray(q.answers) && q.answers.length
-                ? q.answers
-                : Array.isArray(q.options) && q.options.length
-                ? q.options
-                : DEFAULT_ANSWER_OPTIONS;
-
-            return {
-              id: `sdg_${sdgNumber}_${q.id ?? qIndex + 1}`,
-              originalId: q.id ?? q.question_id ?? q.questionId ?? qIndex + 1,
-              text: getQuestionText(q, qIndex, `SDG ${sdgNumber} вопрос`),
-              is_general: false,
-              weight: Number(q.weight ?? sdg.weight) || 0,
-              sdg_number: Number(
-                q.sdg_number ?? q.sdgNumber ?? q.sdg ?? sdgNumber
-              ),
-              answers: normalizeOptions(questionOptions),
-            };
-          });
-        });
-
-        setQuestionsData([...normalizedGeneral, ...normalizedSdg]);
+        setTestStage("general");
+        setQuestionsData(normalizedGeneral);
         setAnswers({});
+        setGeneralAnswers({});
+        setAdaptiveResult(null);
         setCurrentPage(0);
       } catch (err) {
         console.error(err);
-        setError(err?.message || "Ошибка загрузки вопросов");
+        setError(err?.message || "Ошибка загрузки общих вопросов");
       } finally {
         setLoading(false);
       }
     };
 
-    loadQuestions();
+    loadGeneralQuestions();
   }, [lang]);
 
   useEffect(() => {
@@ -252,8 +193,10 @@ export default function TestPage() {
   const endIdx = Math.min(startIdx + QUESTIONS_PER_PAGE, flatQuestions.length);
   const pageQuestions = flatQuestions.slice(startIdx, endIdx);
 
+  const answeredCount = Object.keys(answers).length;
+
   const progress = flatQuestions.length
-    ? (Object.keys(answers).length / flatQuestions.length) * 100
+    ? (answeredCount / flatQuestions.length) * 100
     : 0;
 
   const pageAnsweredCount = pageQuestions.filter(
@@ -284,11 +227,7 @@ export default function TestPage() {
 
   const waitForRecommendations = async (submittedId, maxAttempts = 10) => {
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      console.log(`Проверка рекомендаций (${attempt}/${maxAttempts})`);
-
       const data = await getQuestionnaireRecommendations(submittedId);
-
-      console.log("RECOMMENDATIONS RESPONSE:", data);
 
       if (data?.status !== "processing") {
         return data;
@@ -300,23 +239,74 @@ export default function TestPage() {
     return await getQuestionnaireRecommendations(submittedId);
   };
 
-  const finishTest = async () => {
-    const sdgQuestionsOnly = flatQuestions.filter((q) => !q.is_general);
+  const startSdgStage = async () => {
+    const generalQuestionsOnly = flatQuestions.filter((q) => q.is_general);
 
-    const allAnswered = flatQuestions.every((q) => answers[q.id]);
+    const allGeneralAnswered = generalQuestionsOnly.every((q) => answers[q.id]);
 
-    if (!allAnswered) {
-      alert("Ответьте на все вопросы перед отправкой");
+    if (!allGeneralAnswered) {
+      alert("Ответьте на все общие вопросы перед продолжением");
       return;
     }
 
-    const invalidQuestion = sdgQuestionsOnly.find(
-      (q) => !Number.isInteger(q.sdg_number) || q.sdg_number < 1
-    );
+    const adaptivePayload = {
+      answers: generalQuestionsOnly.map((q) => Number(answers[q.id]?.id)),
+    };
 
-    if (invalidQuestion) {
-      console.error("Некорректный SDG-вопрос:", invalidQuestion);
-      alert("Ошибка: у части SDG-вопросов отсутствует корректный sdg_number.");
+    console.log("=== ADAPTIVE SURVEY PAYLOAD ===");
+    console.log(JSON.stringify(adaptivePayload, null, 2));
+
+    try {
+      setSubmitting(true);
+
+      const adaptiveResponse = await submitAdaptiveSurvey(lang, adaptivePayload);
+
+      console.log("=== ADAPTIVE SURVEY RESULT ===");
+      console.log(adaptiveResponse);
+      console.log("RAW ADAPTIVE JSON:", JSON.stringify(adaptiveResponse, null, 2));
+      const adaptiveQuestions = normalizeAdaptiveQuestions(adaptiveResponse);
+
+      console.log("NORMALIZED ADAPTIVE QUESTIONS:", adaptiveQuestions);
+
+      if (!adaptiveQuestions.length) {
+        alert("Backend не вернул ЦУР-вопросы.");
+        return;
+      }
+
+      const invalidQuestion = adaptiveQuestions.find(
+        (q) =>
+          !Number.isInteger(Number(q.sdg_number)) ||
+          Number(q.sdg_number) < 1
+      );
+
+      if (invalidQuestion) {
+        console.error("Некорректный SDG-вопрос:", invalidQuestion);
+        alert("Backend вернул ЦУР-вопрос без sdg_number.");
+        return;
+      }
+
+      setGeneralAnswers(answers);
+      setAdaptiveResult(adaptiveResponse);
+
+      setTestStage("sdg");
+      setQuestionsData(adaptiveQuestions);
+      setAnswers({});
+      setCurrentPage(0);
+    } catch (error) {
+      console.error(error);
+      alert(error.message || "Ошибка адаптивного отбора вопросов");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const finishTest = async () => {
+    const sdgQuestionsOnly = flatQuestions.filter((q) => !q.is_general);
+
+    const allAnswered = sdgQuestionsOnly.every((q) => answers[q.id]);
+
+    if (!allAnswered) {
+      alert("Ответьте на все ЦУР-вопросы перед отправкой");
       return;
     }
 
@@ -333,7 +323,7 @@ export default function TestPage() {
       submitted_at: new Date().toISOString(),
       answers: sdgQuestionsOnly.map((q) => ({
         question_id: q.originalId,
-        sdg_number: q.sdg_number,
+        sdg_number: Number(q.sdg_number),
         weight: Number(q.weight) || 0,
         question_text: q.text || "",
         answer_text: answers[q.id]?.text || "",
@@ -348,6 +338,9 @@ export default function TestPage() {
       setSubmitting(true);
 
       const result = await submitSurvey(payload);
+
+      console.log("=== QUESTIONNAIRE RESULT ===");
+      console.log(result);
 
       const submittedId =
         result?.submission_id ??
@@ -374,6 +367,8 @@ export default function TestPage() {
           backendResult: result,
           submittedId,
           recommendations,
+          adaptiveResult,
+          generalAnswers,
         },
       });
     } catch (error) {
@@ -386,6 +381,16 @@ export default function TestPage() {
 
   const isLastPage = currentPage === totalPages - 1;
   const canProceed = pageAnsweredCount === pageQuestions.length;
+
+  const stageTitle =
+    testStage === "general"
+      ? "Общие вопросы"
+      : "Вопросы по целям устойчивого развития";
+
+  const stageDescription =
+    testStage === "general"
+      ? "Ответьте на общие вопросы. После этого система подберёт подходящие направления ЦУР."
+      : "Ответьте на отобранные вопросы по ЦУР для формирования результата и рекомендаций.";
 
   if (loading) {
     return (
@@ -410,11 +415,14 @@ export default function TestPage() {
       </div>
 
       <div className="tp-header">
-        <div className="tp-header-left" />
+        <div className="tp-header-left">
+          <h2>{stageTitle}</h2>
+          <p>{stageDescription}</p>
+        </div>
 
         <div className="tp-header-right">
           <span className="tp-answered">
-            {Object.keys(answers).length} / {flatQuestions.length} отвечено
+            {answeredCount} / {flatQuestions.length} отвечено
           </span>
         </div>
       </div>
@@ -462,6 +470,7 @@ export default function TestPage() {
                         <span className="tp-radio-mark">
                           <span className="tp-radio-dot" />
                         </span>
+
                         <span className="tp-radio-text">{option.text}</span>
                       </button>
                     );
@@ -473,6 +482,7 @@ export default function TestPage() {
                     <span className="tp-label tp-label--low">
                       Не реализовано
                     </span>
+
                     <span className="tp-label tp-label--high">
                       Полностью реализовано
                     </span>
@@ -533,16 +543,22 @@ export default function TestPage() {
         <div className="tp-nav-counter">
           <span className="tp-nav-current">{currentPage + 1}</span>
           <span className="tp-nav-sep"> из </span>
-          <span className="tp-nav-total">{totalPages}</span>
+          <span className="tp-nav-total">{totalPages || 1}</span>
         </div>
 
         {isLastPage ? (
           <button
             className="tp-nav-btn tp-nav-btn--finish"
-            onClick={finishTest}
+            onClick={testStage === "general" ? startSdgStage : finishTest}
             disabled={!canProceed || submitting}
           >
-            {submitting ? "Ожидание результата..." : "Завершить"}
+            {submitting
+              ? testStage === "general"
+                ? "Подбор вопросов..."
+                : "Ожидание результата..."
+              : testStage === "general"
+              ? "Продолжить к ЦУР"
+              : "Завершить"}
           </button>
         ) : (
           <button

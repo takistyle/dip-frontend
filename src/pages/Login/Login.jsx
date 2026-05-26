@@ -1,33 +1,52 @@
 import { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import {
+  useNavigate,
+  useLocation,
+  Link,
+} from "react-router-dom";
+
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
+
 import "./Login.css";
 
 export default function Login() {
   const { t } = useTranslation();
 
-  const [form, setForm] = useState({ username: "", password: "" });
-  const [showPassword, setShowPassword] = useState(false);
+  const [form, setForm] = useState({
+    username: "",
+    password: "",
+  });
+
+  const [showPassword, setShowPassword] =
+    useState(false);
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
+
   const { login } = useAuth();
 
-  const from = location.state?.from?.pathname || "/profile";
+  const from =
+    location.state?.from?.pathname || "/profile";
 
   const handleChange = (e) => {
     setError("");
-    setForm({ ...form, [e.target.name]: e.target.value });
+
+    setForm({
+      ...form,
+      [e.target.name]: e.target.value,
+    });
   };
 
-  const togglePassword = () => setShowPassword(!showPassword);
+  const togglePassword = () =>
+    setShowPassword(!showPassword);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setError("");
     setLoading(true);
 
@@ -39,7 +58,11 @@ export default function Login() {
 
       navigate(from, { replace: true });
     } catch (err) {
-      setError(t("login.invalid"));
+      console.error(err);
+
+      setError(
+        err?.message || t("login.invalid")
+      );
     } finally {
       setLoading(false);
     }
@@ -48,15 +71,23 @@ export default function Login() {
   return (
     <div className="login-wrapper">
       <div className="login-card">
-        <h1 className="login-title">{t("login.title")}</h1>
+        <h1 className="login-title">
+          {t("login.title")}
+        </h1>
 
-        <form className="login-form" onSubmit={handleSubmit}>
+        <form
+          className="login-form"
+          onSubmit={handleSubmit}
+        >
           <label>
             {t("login.loginLabel")}
+
             <input
               type="text"
               name="username"
-              placeholder={t("login.emailPlaceholder")}
+              placeholder={t(
+                "login.emailPlaceholder"
+              )}
               value={form.username}
               onChange={handleChange}
               required
@@ -65,10 +96,17 @@ export default function Login() {
 
           <label>
             {t("login.passwordLabel")}
+
             <input
-              type={showPassword ? "text" : "password"}
+              type={
+                showPassword
+                  ? "text"
+                  : "password"
+              }
               name="password"
-              placeholder={t("login.passwordPlaceholder")}
+              placeholder={t(
+                "login.passwordPlaceholder"
+              )}
               value={form.password}
               onChange={handleChange}
               required
@@ -81,14 +119,32 @@ export default function Login() {
               checked={showPassword}
               onChange={togglePassword}
             />
+
             {t("login.showPassword")}
           </label>
 
-          {error && <div className="login-error">{error}</div>}
+          {error && (
+            <div className="login-error">
+              {error}
+            </div>
+          )}
 
-          <button type="submit" className="login-btn" disabled={loading}>
-           {loading ? t("login.loading") : t("login.submit")}
+          <button
+            type="submit"
+            className="login-btn"
+            disabled={loading}
+          >
+            {loading
+              ? t("login.loading")
+              : t("login.submit")}
           </button>
+
+          <Link
+            to="/reset-password"
+            className="forgot-password-link"
+          >
+            Забыли пароль?
+          </Link>
         </form>
 
         <p className="auth-link">
@@ -96,7 +152,9 @@ export default function Login() {
           <button
             type="button"
             className="link-button"
-            onClick={() => navigate("/register")}
+            onClick={() =>
+              navigate("/register")
+            }
           >
             {t("login.toRegister")}
           </button>

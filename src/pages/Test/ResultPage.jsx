@@ -39,8 +39,12 @@ const COLORS = ["#4F46E5", "#06B6D4", "#10B981", "#F59E0B", "#EF4444"];
 
 function toPercent(value) {
   const num = Number(value);
+
   if (!Number.isFinite(num)) return 0;
-  return num <= 1 ? Number((num * 100).toFixed(1)) : Number(num.toFixed(1));
+
+  return num <= 1
+    ? Number((num * 100).toFixed(1))
+    : Number(num.toFixed(1));
 }
 
 function getRecommendationsObject(recommendations) {
@@ -55,7 +59,9 @@ function buildChartGroups(chart) {
   chart.series.forEach((item) => {
     const sdg = item.sdgCode;
 
-    if (!grouped[sdg]) grouped[sdg] = [];
+    if (!grouped[sdg]) {
+      grouped[sdg] = [];
+    }
 
     grouped[sdg].push(item);
   });
@@ -111,10 +117,14 @@ export default function ResultPage() {
 
     payload.answers.forEach((answer) => {
       const sdg = Number(answer.sdg_number);
+
       if (!sdg || sdg > 17) return;
 
       if (!grouped[sdg]) {
-        grouped[sdg] = { total: 0, max: 0 };
+        grouped[sdg] = {
+          total: 0,
+          max: 0,
+        };
       }
 
       grouped[sdg].total += Number(answer.score) || 0;
@@ -123,16 +133,22 @@ export default function ResultPage() {
 
     return Object.entries(grouped).map(([sdgNumber, item]) => ({
       sdgNumber: Number(sdgNumber),
-      value: item.max ? Number(((item.total / item.max) * 100).toFixed(1)) : 0,
+      value: item.max
+        ? Number(((item.total / item.max) * 100).toFixed(1))
+        : 0,
       label: SDG_LABELS[sdgNumber] || `ЦУР ${sdgNumber}`,
     }));
   }, [data, payload]);
 
   const averageSdg = useMemo(() => {
     if (!sdgData.length) return percent || 0;
+
     const sum = sdgData.reduce((acc, item) => acc + item.value, 0);
+
     return Math.round(sum / sdgData.length);
   }, [sdgData, percent]);
+
+  const categories = Array.isArray(data.categories) ? data.categories : [];
 
   const recommendedSdgs = Array.isArray(data.recommendedSdgs)
     ? data.recommendedSdgs
@@ -152,6 +168,7 @@ export default function ResultPage() {
         <div className="result-header">
           <div>
             <h1 className="result-title">Результаты тестирования</h1>
+
             <p className="result-subtitle">
               Заявка №{submittedId || data.questionnaire_id || "—"} • Статус:{" "}
               {status} • Средний уровень ЦУР: {averageSdg}%
@@ -165,12 +182,17 @@ export default function ResultPage() {
 
             <div className="section-box">
               <ul className="reco-list">
-                <li>Номер отправки: {submittedId || data.questionnaire_id || "—"}</li>
+                <li>
+                  Номер отправки: {submittedId || data.questionnaire_id || "—"}
+                </li>
                 <li>Статус обработки: {status}</li>
-                <li>Локальный результат: {score} / {maxScore}</li>
+                <li>
+                  Локальный результат: {score} / {maxScore}
+                </li>
                 <li>Процент по тесту: {percent}%</li>
                 <li>Средний уровень по ЦУР: {averageSdg}%</li>
                 <li>Количество направлений ЦУР: {sdgData.length}</li>
+                <li>Количество категорий: {categories.length}</li>
               </ul>
             </div>
           </div>
@@ -185,8 +207,14 @@ export default function ResultPage() {
             <div className="sdg-cards-grid">
               {sdgData.map((item, index) => {
                 const donutData = [
-                  { name: "result", value: item.value },
-                  { name: "rest", value: Math.max(0, 100 - item.value) },
+                  {
+                    name: "result",
+                    value: item.value,
+                  },
+                  {
+                    name: "rest",
+                    value: Math.max(0, 100 - item.value),
+                  },
                 ];
 
                 const color = COLORS[index % COLORS.length];
@@ -217,14 +245,79 @@ export default function ResultPage() {
                             <Cell fill={color} />
                             <Cell fill="#E5E7EB" />
                           </Pie>
+
                           <Tooltip formatter={(value) => `${value}%`} />
                         </PieChart>
                       </ResponsiveContainer>
 
                       <div className="sdg-donut-center">
                         <span className="sdg-donut-percent">{item.value}%</span>
-                        <span className="sdg-donut-caption">текущий уровень</span>
+                        <span className="sdg-donut-caption">
+                          текущий уровень
+                        </span>
                       </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="result-section">
+          <h3 className="result-section-title">
+            Категории устойчивого развития
+          </h3>
+
+          {!categories.length ? (
+            <div className="section-box">
+              Категории устойчивого развития пока не получены.
+            </div>
+          ) : (
+            <div className="sdg-cards-grid">
+              {categories.map((category, index) => {
+                const value = toPercent(category.value);
+
+                return (
+                  <div
+                    key={`${category.category_name}-${index}`}
+                    className="sdg-card"
+                  >
+                    <div className="sdg-card-top">
+                      <div className="sdg-card-title">
+                        {category.category_name || `Категория ${index + 1}`}
+                      </div>
+
+                      <div className="sdg-card-percent">{value}%</div>
+                    </div>
+
+                    <div className="section-text">
+                      <b>Связанные ЦУР:</b>{" "}
+                      {Array.isArray(category.sdg_numbers) &&
+                      category.sdg_numbers.length
+                        ? category.sdg_numbers.join(", ")
+                        : "—"}
+                    </div>
+
+                    <div
+                      style={{
+                        width: "100%",
+                        height: 18,
+                        borderRadius: 999,
+                        background: "#E5E7EB",
+                        overflow: "hidden",
+                        marginTop: 18,
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${Math.min(value, 100)}%`,
+                          height: "100%",
+                          background: COLORS[index % COLORS.length],
+                          borderRadius: 999,
+                          transition: "0.4s",
+                        }}
+                      />
                     </div>
                   </div>
                 );
@@ -258,6 +351,7 @@ export default function ResultPage() {
                         <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
                         <Tooltip formatter={(value) => `${value}%`} />
                         <Legend />
+
                         {group.series.map((serie, index) => (
                           <Line
                             key={serie.label}
@@ -284,16 +378,21 @@ export default function ResultPage() {
             <div className="section-box">Рекомендованные ЦУР пока не получены.</div>
           ) : (
             <div className="sdg-cards-grid">
-              {recommendedSdgs.map((item) => {
-                const sdgNumber = Number(item.sdg_number);
-                const current = toPercent(item.current_value);
-                const recommended = toPercent(item.recommended_value);
+              {recommendedSdgs.map((item, index) => {
+                const sdgNumber = Number(item.sdg_number ?? item.sdgNumber);
+                const current = toPercent(
+                  item.current_value ?? item.currentValue
+                );
+                const recommended = toPercent(
+                  item.recommended_value ?? item.recommendedValue
+                );
                 const delta = toPercent(item.delta);
 
                 return (
-                  <div key={sdgNumber} className="sdg-card">
+                  <div key={`${sdgNumber}-${index}`} className="sdg-card">
                     <div className="sdg-card-top">
                       <div className="sdg-card-title">ЦУР {sdgNumber}</div>
+
                       <div className="sdg-card-percent">
                         {delta > 0 ? "+" : ""}
                         {delta}%
