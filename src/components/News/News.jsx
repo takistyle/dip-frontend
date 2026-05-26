@@ -15,7 +15,7 @@ function NewsFeed() {
         );
 
         if (!response.ok) {
-          throw new Error(`РћС€РёР±РєР°: ${response.status}`);
+          throw new Error(`Ошибка: ${response.status}`);
         }
 
         const data = await response.json();
@@ -30,9 +30,9 @@ function NewsFeed() {
     fetchNews();
   }, []);
 
-  if (loading) return <p>Р—Р°РіСЂСѓР·РєР° РЅРѕРІРѕСЃС‚РµР№...</p>;
-  if (error) return <p>РћС€РёР±РєР°: {error}</p>;
-  if (!news.length) return <p>РќРѕРІРѕСЃС‚РµР№ РЅРµС‚</p>;
+  if (loading) return <p>Загрузка новостей...</p>;
+  if (error) return <p>Ошибка: {error}</p>;
+  if (!news.length) return <p>Новостей нет</p>;
 
   const mainNews = news.slice(0, 2);
   const sideNews = news.slice(2);
@@ -49,8 +49,8 @@ function NewsFeed() {
   return (
     <div className="news">
       <div className="news-header">
-        <h1>РќРѕРІРѕСЃС‚Рё</h1>
-        <button type="button" className="news-all-link">Р’СЃРµ РЅРѕРІРѕСЃС‚Рё</button>
+        <h1>Новости</h1>
+        <button type="button" className="news-all-link">Все новости</button>
       </div>
 
       <div className="news-grid">
@@ -101,7 +101,3 @@ function NewsFeed() {
 }
 
 export default NewsFeed;
-
-
-
-
