@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { authApi } from "../../api/client";
 import "./ConfirmEmailPage.css";
 
 export default function ConfirmEmailPage() {
   const { uidb64, token } = useParams();
+  const { t } = useTranslation();
   const [status, setStatus] = useState("loading");
   const [message, setMessage] = useState("");
 
@@ -12,17 +14,12 @@ export default function ConfirmEmailPage() {
     async function confirmEmail() {
       try {
         await authApi.confirmEmail(uidb64, token);
-
         setStatus("success");
-        setMessage("Почта успешно подтверждена. Теперь вы можете войти в аккаунт.");
+        setMessage(t("confirmEmail.successDesc"));
       } catch (error) {
         console.error("Confirm email error:", error);
-
         setStatus("error");
-        setMessage(
-          error?.message ||
-            "Не удалось подтвердить почту. Возможно, ссылка устарела."
-        );
+        setMessage(error?.message || t("confirmEmail.errorDesc"));
       }
     }
 
@@ -30,9 +27,9 @@ export default function ConfirmEmailPage() {
       confirmEmail();
     } else {
       setStatus("error");
-      setMessage("Некорректная ссылка подтверждения.");
+      setMessage(t("confirmEmail.errorInvalidLink"));
     }
-  }, [uidb64, token]);
+  }, [uidb64, token, t]);
 
   return (
     <main className="confirm-email-page">
@@ -40,19 +37,18 @@ export default function ConfirmEmailPage() {
         {status === "loading" && (
           <>
             <div className="confirm-email-loader" />
-            <h1>Подтверждаем почту</h1>
-            <p>Пожалуйста, подождите несколько секунд.</p>
+            <h1>{t("confirmEmail.loading")}</h1>
+            <p>{t("confirmEmail.loadingDesc")}</p>
           </>
         )}
 
         {status === "success" && (
           <>
             <div className="confirm-email-icon success">✓</div>
-            <h1>Почта подтверждена</h1>
+            <h1>{t("confirmEmail.successTitle")}</h1>
             <p>{message}</p>
-
             <Link to="/login" className="confirm-email-button">
-              Перейти ко входу
+              {t("confirmEmail.successBtn")}
             </Link>
           </>
         )}
@@ -60,11 +56,10 @@ export default function ConfirmEmailPage() {
         {status === "error" && (
           <>
             <div className="confirm-email-icon error">!</div>
-            <h1>Ошибка подтверждения</h1>
+            <h1>{t("confirmEmail.errorTitle")}</h1>
             <p>{message}</p>
-
             <Link to="/register" className="confirm-email-button">
-              Вернуться к регистрации
+              {t("confirmEmail.errorBtn")}
             </Link>
           </>
         )}

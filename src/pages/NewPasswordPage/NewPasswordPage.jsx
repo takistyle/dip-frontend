@@ -1,44 +1,35 @@
 import React, { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { authApi } from "../../api/client";
 import "./NewPasswordPage.css";
 
 export default function NewPasswordPage() {
   const { uidb64, token } = useParams();
+  const { t } = useTranslation();
 
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
-
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
 
   async function handleSubmit(e) {
     e.preventDefault();
-
     setError("");
     setSuccess("");
 
     if (password !== repeatPassword) {
-      setError("Пароли не совпадают");
+      setError(t("newPassword.mismatch"));
       return;
     }
 
     setLoading(true);
-
     try {
-      await authApi.confirmPasswordReset(
-        uidb64,
-        token,
-        password
-      );
-
-      setSuccess("Пароль успешно изменён");
+      await authApi.confirmPasswordReset(uidb64, token, password);
+      setSuccess(t("newPassword.successMsg"));
     } catch (e) {
-      setError(
-        e.message ||
-          "Не удалось изменить пароль"
-      );
+      setError(e.message || t("newPassword.errorMsg"));
     } finally {
       setLoading(false);
     }
@@ -47,53 +38,36 @@ export default function NewPasswordPage() {
   return (
     <main className="new-password-page">
       <section className="new-password-card">
-        <h1>Новый пароль</h1>
-
-        <p>
-          Введите новый пароль для вашего аккаунта.
-        </p>
+        <h1>{t("newPassword.title")}</h1>
+        <p>{t("newPassword.desc")}</p>
 
         <form onSubmit={handleSubmit}>
           <input
             type="password"
-            placeholder="Новый пароль"
+            placeholder={t("newPassword.placeholder")}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-
           <input
             type="password"
-            placeholder="Повторите пароль"
+            placeholder={t("newPassword.repeatPlaceholder")}
             value={repeatPassword}
-            onChange={(e) =>
-              setRepeatPassword(e.target.value)
-            }
+            onChange={(e) => setRepeatPassword(e.target.value)}
             required
           />
-
           <button type="submit" disabled={loading}>
-            {loading
-              ? "Сохранение..."
-              : "Сохранить пароль"}
+            {loading ? t("newPassword.loading") : t("newPassword.submit")}
           </button>
         </form>
 
         {success && (
           <div className="success-message">
             {success}
-
-            <Link to="/login">
-              Перейти ко входу
-            </Link>
+            <Link to="/login">{t("newPassword.successLink")}</Link>
           </div>
         )}
-
-        {error && (
-          <div className="error-message">
-            {error}
-          </div>
-        )}
+        {error && <div className="error-message">{error}</div>}
       </section>
     </main>
   );
