@@ -1,7 +1,22 @@
 services:
   frontend:
-    build: .
+    image: avomi/dip-frontend:latest
     container_name: dip-frontend-container
     ports:
       - "3000:80"
     restart: unless-stopped
+    environment:
+      - REACT_APP_PORTAL_API_URL=${REACT_APP_PORTAL_API_URL}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:80"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks:
+      - dip-network
+ 
+networks:
+  dip-network:
+    driver: bridge
+ 

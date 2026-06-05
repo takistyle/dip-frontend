@@ -1,8 +1,10 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { authApi } from "../../api/client";
 import "./ResetPasswordPage.css";
 
 export default function ResetPasswordPage() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -10,19 +12,15 @@ export default function ResetPasswordPage() {
 
   async function handleSubmit(e) {
     e.preventDefault();
-
     setLoading(true);
     setError("");
     setMessage("");
 
     try {
       await authApi.requestPasswordReset(email);
-
-      setMessage(
-        "Если аккаунт существует, ссылка для восстановления отправлена на почту."
-      );
+      setMessage(t("resetPassword.successMsg"));
     } catch (e) {
-      setError(e.message || "Ошибка отправки письма");
+      setError(e.message || t("resetPassword.errorMsg"));
     } finally {
       setLoading(false);
     }
@@ -31,28 +29,23 @@ export default function ResetPasswordPage() {
   return (
     <main className="reset-password-page">
       <section className="reset-password-card">
-        <h1>Восстановление пароля</h1>
-
-        <p>
-          Введите email, и мы отправим ссылку для восстановления пароля.
-        </p>
+        <h1>{t("resetPassword.title")}</h1>
+        <p>{t("resetPassword.desc")}</p>
 
         <form onSubmit={handleSubmit}>
           <input
             type="email"
-            placeholder="Введите email"
+            placeholder={t("resetPassword.placeholder")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
           />
-
           <button type="submit" disabled={loading}>
-            {loading ? "Отправка..." : "Отправить ссылку"}
+            {loading ? t("resetPassword.loading") : t("resetPassword.submit")}
           </button>
         </form>
 
         {message && <div className="success-message">{message}</div>}
-
         {error && <div className="error-message">{error}</div>}
       </section>
     </main>

@@ -1,9 +1,11 @@
 import { useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import "./Profile.css";
 
 export default function Profile() {
   const { user } = useAuth();
+  const { t } = useTranslation();
 
   const [activeTab, setActiveTab] = useState("info");
   const [editing, setEditing] = useState(false);
@@ -31,38 +33,28 @@ export default function Profile() {
   const [passwordError, setPasswordError] = useState("");
   const [passwordSuccess, setPasswordSuccess] = useState(false);
 
-
   const handleChange = useCallback((e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     setError("");
   }, []);
 
-  const validateEmail = (email) => {
-    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return regex.test(email);
-  };
-
-  const validatePhone = (phone) => {
-    const regex = /^\+?[\d\s\-()]{10,}$/;
-    return regex.test(phone);
-  };
+  const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const validatePhone = (phone) => /^\+?[\d\s\-()]{10,}$/.test(phone);
 
   const handleSaveProfile = async () => {
     setError("");
 
     if (!formData.name.trim()) {
-      setError("Имя не может быть пустым");
+      setError(t("profile.errorNameEmpty"));
       return;
     }
-
     if (!validateEmail(formData.email)) {
-      setError("Некорректный адрес email");
+      setError(t("profile.errorEmail"));
       return;
     }
-
     if (formData.phone && !validatePhone(formData.phone)) {
-      setError("Некорректный номер телефона");
+      setError(t("profile.errorPhone"));
       return;
     }
 
@@ -74,7 +66,7 @@ export default function Profile() {
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (err) {
-      setError("Ошибка при сохранении профиля. Попробуйте позже.");
+      setError(t("profile.errorSave"));
     } finally {
       setLoading(false);
     }
@@ -85,22 +77,19 @@ export default function Profile() {
     setPasswordSuccess(false);
 
     if (!passwords.current || !passwords.new || !passwords.confirm) {
-      setPasswordError("Все поля должны быть заполнены");
+      setPasswordError(t("profile.passwordErrorAllFields"));
       return;
     }
-
     if (passwords.new.length < 8) {
-      setPasswordError("Новый пароль должен содержать минимум 8 символов");
+      setPasswordError(t("profile.passwordErrorMinLength"));
       return;
     }
-
     if (passwords.new !== passwords.confirm) {
-      setPasswordError("Пароли не совпадают");
+      setPasswordError(t("profile.passwordErrorMismatch"));
       return;
     }
-
     if (passwords.current === passwords.new) {
-      setPasswordError("Новый пароль не должен совпадать со старым");
+      setPasswordError(t("profile.passwordErrorSameAsOld"));
       return;
     }
 
@@ -111,7 +100,7 @@ export default function Profile() {
       setPasswordSuccess(true);
       setTimeout(() => setPasswordSuccess(false), 3000);
     } catch (err) {
-      setPasswordError("Ошибка при смене пароля. Попробуйте позже.");
+      setPasswordError(t("profile.passwordErrorSave"));
     } finally {
       setLoading(false);
     }
@@ -128,6 +117,11 @@ export default function Profile() {
     setEditing(false);
     setError("");
   };
+
+  const tabs = [
+    { id: "info", label: t("profile.tabInfo") },
+    { id: "security", label: t("profile.tabSecurity") },
+  ];
 
   return (
     <div className="profile-wrapper" role="main">
@@ -146,10 +140,7 @@ export default function Profile() {
           </div>
 
           <div className="profile-tabs">
-            {[
-              { id: "info", label: "Информация" },
-              { id: "security", label: "Безопасность" },
-            ].map((tab) => (
+            {tabs.map((tab) => (
               <button
                 key={tab.id}
                 className={`tab-button ${activeTab === tab.id ? "active" : ""}`}
@@ -164,7 +155,7 @@ export default function Profile() {
 
           {saveSuccess && (
             <div className="alert alert-success" role="status">
-              <span>✓ Профиль успешно обновлен</span>
+              <span>{t("profile.successMsg")}</span>
             </div>
           )}
 
@@ -179,7 +170,7 @@ export default function Profile() {
             <div className="tab-content">
               <div className="profile-grid">
                 <div className="profile-field">
-                  <label htmlFor="name-input">Имя</label>
+                  <label htmlFor="name-input">{t("profile.fieldName")}</label>
                   <input
                     id="name-input"
                     type="text"
@@ -188,12 +179,12 @@ export default function Profile() {
                     onChange={handleChange}
                     disabled={!editing}
                     className="profile-input"
-                    aria-label="Имя пользователя"
+                    aria-label={t("profile.fieldName")}
                   />
                 </div>
 
                 <div className="profile-field">
-                  <label htmlFor="email-input">Email</label>
+                  <label htmlFor="email-input">{t("profile.fieldEmail")}</label>
                   <input
                     id="email-input"
                     type="email"
@@ -202,12 +193,12 @@ export default function Profile() {
                     onChange={handleChange}
                     disabled={!editing}
                     className="profile-input"
-                    aria-label="Email адрес"
+                    aria-label={t("profile.fieldEmail")}
                   />
                 </div>
 
                 <div className="profile-field">
-                  <label htmlFor="phone-input">Телефон</label>
+                  <label htmlFor="phone-input">{t("profile.fieldPhone")}</label>
                   <input
                     id="phone-input"
                     type="tel"
@@ -216,12 +207,12 @@ export default function Profile() {
                     onChange={handleChange}
                     disabled={!editing}
                     className="profile-input"
-                    aria-label="Номер телефона"
+                    aria-label={t("profile.fieldPhone")}
                   />
                 </div>
 
                 <div className="profile-field">
-                  <label htmlFor="city-input">Город</label>
+                  <label htmlFor="city-input">{t("profile.fieldCity")}</label>
                   <input
                     id="city-input"
                     type="text"
@@ -230,12 +221,12 @@ export default function Profile() {
                     onChange={handleChange}
                     disabled={!editing}
                     className="profile-input"
-                    aria-label="Город проживания"
+                    aria-label={t("profile.fieldCity")}
                   />
                 </div>
 
                 <div className="profile-field profile-field-full">
-                  <label htmlFor="bio-input">О себе</label>
+                  <label htmlFor="bio-input">{t("profile.fieldBio")}</label>
                   <textarea
                     id="bio-input"
                     name="bio"
@@ -243,9 +234,9 @@ export default function Profile() {
                     onChange={handleChange}
                     disabled={!editing}
                     className="profile-textarea"
-                    placeholder="Расскажите о себе..."
+                    placeholder={t("profile.bioPlaceholder")}
                     rows="4"
-                    aria-label="Биография"
+                    aria-label={t("profile.fieldBio")}
                   />
                 </div>
               </div>
@@ -256,7 +247,7 @@ export default function Profile() {
                     className="button button-primary"
                     onClick={() => setEditing(true)}
                   >
-                    <span>✎ Редактировать</span>
+                    <span>{t("profile.editBtn")}</span>
                   </button>
                 ) : (
                   <>
@@ -265,14 +256,18 @@ export default function Profile() {
                       onClick={handleSaveProfile}
                       disabled={loading}
                     >
-                      {loading ? <span>Сохраняю...</span> : <span>✓ Сохранить</span>}
+                      <span>
+                        {loading
+                          ? t("profile.savingBtn")
+                          : t("profile.saveBtn")}
+                      </span>
                     </button>
                     <button
                       className="button button-secondary"
                       onClick={handleCancel}
                       disabled={loading}
                     >
-                      Отменить
+                      {t("profile.cancelBtn")}
                     </button>
                   </>
                 )}
@@ -284,12 +279,12 @@ export default function Profile() {
           {activeTab === "security" && (
             <div className="tab-content">
               <div className="security-section">
-                <h2 className="section-title">Смена пароля</h2>
-                <p className="section-description">Используйте надежный пароль из букв, цифр и символов</p>
+                <h2 className="section-title">{t("profile.securityTitle")}</h2>
+                <p className="section-description">{t("profile.securityDesc")}</p>
 
                 {passwordSuccess && (
                   <div className="alert alert-success" role="status">
-                    <span>✓ Пароль успешно изменен</span>
+                    <span>{t("profile.passwordSuccessMsg")}</span>
                   </div>
                 )}
 
@@ -301,7 +296,9 @@ export default function Profile() {
 
                 <div className="password-form">
                   <div className="password-field">
-                    <label htmlFor="current-pass">Текущий пароль</label>
+                    <label htmlFor="current-pass">
+                      {t("profile.currentPassword")}
+                    </label>
                     <input
                       id="current-pass"
                       type="password"
@@ -310,12 +307,14 @@ export default function Profile() {
                       onChange={handlePasswordChange}
                       className="profile-input"
                       disabled={loading}
-                      aria-label="Текущий пароль"
+                      aria-label={t("profile.currentPassword")}
                     />
                   </div>
 
                   <div className="password-field">
-                    <label htmlFor="new-pass">Новый пароль</label>
+                    <label htmlFor="new-pass">
+                      {t("profile.newPassword")}
+                    </label>
                     <input
                       id="new-pass"
                       type="password"
@@ -324,12 +323,14 @@ export default function Profile() {
                       onChange={handlePasswordChange}
                       className="profile-input"
                       disabled={loading}
-                      aria-label="Новый пароль"
+                      aria-label={t("profile.newPassword")}
                     />
                   </div>
 
                   <div className="password-field">
-                    <label htmlFor="confirm-pass">Подтвердить пароль</label>
+                    <label htmlFor="confirm-pass">
+                      {t("profile.confirmPassword")}
+                    </label>
                     <input
                       id="confirm-pass"
                       type="password"
@@ -338,7 +339,7 @@ export default function Profile() {
                       onChange={handlePasswordChange}
                       className="profile-input"
                       disabled={loading}
-                      aria-label="Подтверждение пароля"
+                      aria-label={t("profile.confirmPassword")}
                     />
                   </div>
 
@@ -347,13 +348,14 @@ export default function Profile() {
                     onClick={handleChangePassword}
                     disabled={loading}
                   >
-                    {loading ? "Обновляю..." : "Изменить пароль"}
+                    {loading
+                      ? t("profile.changingPasswordBtn")
+                      : t("profile.changePasswordBtn")}
                   </button>
                 </div>
               </div>
             </div>
           )}
-
         </div>
       </div>
     </div>

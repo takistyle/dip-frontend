@@ -54,7 +54,7 @@ body, #root {
 /* reveal */
 [data-reveal] {
   opacity: 0;
-  transform: translateY(80px) scale(0.95);
+  transform: translateY(40px) scale(0.95);
   transition: opacity 1.2s cubic-bezier(0.15, 0.5, 0.3, 1),
               transform 1.2s cubic-bezier(0.15, 0.5, 0.3, 1);
   will-change: transform, opacity;
@@ -588,16 +588,18 @@ body, #root {
 }
 
 .section-title, .section-title-dark {
-  font-size: 64px;
+  font-size: 30px !important;
   font-weight: 850;
   text-align: center;
   color: var(--text-dark);
   margin: 0 auto 60px;
   max-width: 920px;
-  letter-spacing: -1px;
+  letter-spacing: 0px;
   position: relative;
   z-index: 1;
   line-height: 1.03;
+ 
+
 }
 
 .features-showcase {

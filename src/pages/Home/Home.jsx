@@ -193,7 +193,7 @@ export default function Home() {
       {/* FEATURES ANIMATION SECTION */}
       <section className="features-animate" data-reveal>
         <div className="container">
-          <h2 className="section-title">{t("home.keyFeatures")}</h2>
+          <h3 className="section-title">{t("home.keyFeatures")}</h3>
 
           <div className="features-showcase">
             <div className="feature-showcase-card" data-reveal>
@@ -226,7 +226,7 @@ export default function Home() {
       {/* DATA FLOW SECTION WITH ANIMATION */}
       <section className="flow-animate" data-reveal>
         <div className="container">
-          <h2 className="section-title">{t("home.dataFlow")}</h2>
+          <h3 className="section-title">{t("home.dataFlow")}</h3>
 
           <div className="flow-steps">
             <div className="flow-step" data-reveal>
