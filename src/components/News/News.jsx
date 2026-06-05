@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+const SPUTNIK_KAZAKHSTAN_NEWS_URL = "https://ru.sputnik.kz/";
+
 function NewsFeed() {
   const [news, setNews] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -39,18 +41,29 @@ function NewsFeed() {
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric" });
+    return date.toLocaleDateString("ru-RU", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
   };
 
   const truncateText = (text, maxLength = 100) => {
-    return text.length > maxLength ? text.substring(0, maxLength) + "..." : text;
+    return text.length > maxLength ? `${text.substring(0, maxLength)}...` : text;
   };
 
   return (
     <div className="news">
       <div className="news-header">
         <h1>Новости</h1>
-        <button type="button" className="news-all-link">Все новости</button>
+        <a
+          href={SPUTNIK_KAZAKHSTAN_NEWS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="news-all-link"
+        >
+          Все новости
+        </a>
       </div>
 
       <div className="news-grid">
@@ -65,7 +78,10 @@ function NewsFeed() {
             >
               <div className="news-card-image">
                 <img
-                  src={item.image || "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&h=400&fit=crop"}
+                  src={
+                    item.image ||
+                    "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&h=400&fit=crop"
+                  }
                   alt={item.title}
                 />
               </div>
@@ -88,7 +104,9 @@ function NewsFeed() {
               className="news-card-side"
             >
               <div className="news-card-side-content">
-                <span className="news-date-small">{formatDate(item.publish_date)}</span>
+                <span className="news-date-small">
+                  {formatDate(item.publish_date)}
+                </span>
                 <h4>{item.title}</h4>
                 <p>{truncateText(item.text, 80)}</p>
               </div>

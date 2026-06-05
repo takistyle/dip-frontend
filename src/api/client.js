@@ -118,11 +118,11 @@ export const authApi = {
     });
   },
 
-  register({ username, email, password }) {
+  register({ username, email, password, mailing = false }) {
     return request(AUTH_API, "/portal/register/", {
       method: "POST",
       skipAuth: true,
-      body: JSON.stringify({ username, email, password }),
+      body: JSON.stringify({ username, email, password, mailing }),
     });
   },
 
@@ -170,6 +170,17 @@ export const authApi = {
     return request(AUTH_API, "/portal/user-settings/", {
       method: "PATCH",
       body: JSON.stringify({ mailing }),
+    });
+  },
+
+  getOrganization() {
+    return request(AUTH_API, "/portal/organization/");
+  },
+
+  updateOrganization(payload) {
+    return request(AUTH_API, "/portal/organization/", {
+      method: "PUT",
+      body: JSON.stringify(payload),
     });
   },
 };

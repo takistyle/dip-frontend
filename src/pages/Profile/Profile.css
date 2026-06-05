@@ -231,6 +231,12 @@
   letter-spacing: normal;
 }
 
+.profile-field small {
+  color: var(--text-light);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .profile-input,
 .profile-textarea,
 .profile-select {

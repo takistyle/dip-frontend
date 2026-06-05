@@ -343,19 +343,30 @@ function normalizeSdgQuestion(item) {
 
 async function fetchQuestionsForLang(lang) {
   const headers = withAuthHeaders();
+
   const [generalRes, sdgRes] = await Promise.all([
-    fetch(`${GENERAL_QUESTIONS_API}?lang=${lang}`, { headers }),
-    fetch(`${SDG_QUESTIONS_API}?lang=${lang}`, { headers }),
+    fetch(`${GENERAL_QUESTIONS_API}?lang=${lang}`, {
+      headers,
+      credentials: "include",
+    }),
+    fetch(`${SDG_QUESTIONS_API}?lang=${lang}`, {
+      headers,
+      credentials: "include",
+    }),
   ]);
 
   if (!generalRes.ok || !sdgRes.ok) {
     const detail = !generalRes.ok
       ? await extractErrorDetails(generalRes)
       : await extractErrorDetails(sdgRes);
+
     throw new Error(detail || "Failed to load questions from backend");
   }
 
-  const [generalData, sdgData] = await Promise.all([generalRes.json(), sdgRes.json()]);
+  const [generalData, sdgData] = await Promise.all([
+    generalRes.json(),
+    sdgRes.json(),
+  ]);
 
   return {
     general: Array.isArray(generalData) ? generalData : [],

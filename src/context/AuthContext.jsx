@@ -41,6 +41,17 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(getStoredUser);
   const [loading, setLoading] = useState(true);
 
+  const persistUser = (nextUser) => {
+    if (!nextUser) {
+      localStorage.removeItem("user");
+      setUser(null);
+      return;
+    }
+
+    localStorage.setItem("user", JSON.stringify(nextUser));
+    setUser(nextUser);
+  };
+
   useEffect(() => {
     async function restoreSession() {
       const storedUser = getStoredUser();
@@ -55,12 +66,12 @@ export const AuthProvider = ({ children }) => {
         await authApi.refresh();
 
         if (storedUser) {
-          setUser(storedUser);
+          persistUser(storedUser);
         }
       } catch (e) {
         console.warn("Session refresh failed:", e);
         clearAuthStorage();
-        setUser(null);
+        persistUser(null);
       } finally {
         setLoading(false);
       }
@@ -96,8 +107,7 @@ export const AuthProvider = ({ children }) => {
         username,
       };
 
-    localStorage.setItem("user", JSON.stringify(identity));
-    setUser(identity);
+    persistUser(identity);
 
     return data;
   };
@@ -121,8 +131,19 @@ export const AuthProvider = ({ children }) => {
       console.warn("Logout request failed:", e);
     } finally {
       clearAuthStorage();
-      setUser(null);
+      persistUser(null);
     }
+  };
+
+  const updateUser = (patch) => {
+    const currentUser = getStoredUser() || user || {};
+    const nextUser = {
+      ...currentUser,
+      ...patch,
+    };
+
+    persistUser(nextUser);
+    return nextUser;
   };
 
   return (
@@ -133,6 +154,7 @@ export const AuthProvider = ({ children }) => {
         isAuthenticated: Boolean(user),
         login,
         register,
+        updateUser,
         logout,
       }}
     >
