@@ -1,13 +1,23 @@
 import { useEffect, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import NewsFeed from "../../components/News/News";
+import StatCard from "../../components/StatCard/StatCard";
+import SDGCarousel from "../../components/SDGCarousel/SDGCarousel";
 
 
 export default function Home() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   const [scrollY, setScrollY] = useState(0);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+
+  const handleStartMonitoring = useCallback(() => {
+    navigate(isAuthenticated ? "/test" : "/register");
+  }, [isAuthenticated, navigate]);
 
   const handleMouseMove = useCallback((e) => {
     setMousePos({ x: e.clientX, y: e.clientY });
@@ -93,23 +103,23 @@ export default function Home() {
       {/* PARALLAX SECTION 1 - STATISTICS */}
       <section className="parallax-stats" data-reveal>
         <div className="stats-grid">
-          <div className="stat-card" data-reveal>
-            <div className="stat-number">17</div>
-            <p className="stat-label">{t("home.statGoals")}</p>
-            <div className="stat-accent"></div>
-          </div>
+          <StatCard
+            number="17"
+            label={t("home.statGoals")}
+            description={t("home.statGoalsDesc")}
+          />
 
-          <div className="stat-card" data-reveal>
-            <div className="stat-number">169</div>
-            <p className="stat-label">{t("home.statIndicators")}</p>
-            <div className="stat-accent"></div>
-          </div>
+          <StatCard
+            number="169"
+            label={t("home.statIndicators")}
+            description={t("home.statIndicatorsDesc")}
+          />
 
-          <div className="stat-card" data-reveal>
-            <div className="stat-number">2030</div>
-            <p className="stat-label">{t("home.statDeadline")}</p>
-            <div className="stat-accent"></div>
-          </div>
+          <StatCard
+            number="2030"
+            label={t("home.statDeadline")}
+            description={t("home.statDeadlineDesc")}
+          />
         </div>
 
         <div className="stats-content-row">
@@ -129,34 +139,9 @@ export default function Home() {
             </ul>
           </div>
         </div>
-      </section>
 
-      {/* PARALLAX SECTION 2 - THREE PILLARS WITH ANIMATION */}
-      <section className="pillars-parallax" data-reveal>
-        <h2 className="section-title-dark">{t("home.threePillars")}</h2>
-
-        <div className="pillars-animated">
-          <div className="pillar-card pillar-1" data-reveal>
-            <div className="pillar-icon">💰</div>
-            <h3>{t("home.economy")}</h3>
-            <p>{t("home.economyDesc")}</p>
-            <div className="pillar-accent pillar-accent-1"></div>
-          </div>
-
-          <div className="pillar-card pillar-2" data-reveal>
-            <div className="pillar-icon">🌱</div>
-            <h3>{t("home.ecology")}</h3>
-            <p>{t("home.ecologyDesc")}</p>
-            <div className="pillar-accent pillar-accent-2"></div>
-          </div>
-
-          <div className="pillar-card pillar-3" data-reveal>
-            <div className="pillar-icon">👥</div>
-            <h3>{t("home.society")}</h3>
-            <p>{t("home.societyDesc")}</p>
-            <div className="pillar-accent pillar-accent-3"></div>
-          </div>
-        </div>
+        {/* SDG CAROUSEL SECTION */}
+        <SDGCarousel />
       </section>
 
       {/* SPLIT SECTION - TEXT + IMAGE WITH PARALLAX */}
@@ -193,7 +178,7 @@ export default function Home() {
       {/* FEATURES ANIMATION SECTION */}
       <section className="features-animate" data-reveal>
         <div className="container">
-          <h2 className="section-title">{t("home.keyFeatures")}</h2>
+          <h2 className="section-title section-title-heading">{t("home.keyFeatures")}</h2>
 
           <div className="features-showcase">
             <div className="feature-showcase-card" data-reveal>
@@ -226,7 +211,7 @@ export default function Home() {
       {/* DATA FLOW SECTION WITH ANIMATION */}
       <section className="flow-animate" data-reveal>
         <div className="container">
-          <h2 className="section-title">{t("home.dataFlow")}</h2>
+          <h2 className="section-title section-title-heading">{t("home.dataFlow")}</h2>
 
           <div className="flow-steps">
             <div className="flow-step" data-reveal>
@@ -274,7 +259,9 @@ export default function Home() {
         <div className="cta-content">
           <h2>{t("home.ctaTitle")}</h2>
           <p>{t("home.ctaDesc")}</p>
-          <button className="cta-button">{t("home.ctaBtn")}</button>
+          <button className="cta-button" onClick={handleStartMonitoring}>
+            {t("home.ctaBtn")}
+          </button>
         </div>
         <div className="cta-glow"></div>
       </section>

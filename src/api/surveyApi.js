@@ -1,5 +1,5 @@
 const PORTAL_API_URL =
-  process.env.REACT_APP_PORTAL_API_URL || "http://localhost:8000";
+  process.env.REACT_APP_PORTAL_API_URL || "http://0.0.0.0:8000";
 
 function getToken() {
   return (
