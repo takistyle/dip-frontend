@@ -1,42 +1,28 @@
-import { useEffect, useState, useCallback } from "react";
-import { authApi } from "../../api/client";
+import { useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import "./Profile.css";
 
-function normalizeOrganization(data) {
-  if (Array.isArray(data)) {
-    return data[0] || null;
-  }
-
-  if (Array.isArray(data?.results)) {
-    return data.results[0] || null;
-  }
-
-  return data && typeof data === "object" ? data : null;
-}
-
-function buildProfileData(user, organization) {
-  return {
-    name: user?.name || user?.username || "",
-    email: organization?.email || user?.email || "",
-    phone: organization?.phone || user?.phone || "",
-    city: organization?.city || user?.city || "",
-    bio: user?.bio || "",
-    avatar: user?.avatar || null,
-  };
-}
-
 export default function Profile() {
-  const { user, updateUser } = useAuth();
+  const { user } = useAuth();
+  const { t } = useTranslation();
 
   const [activeTab, setActiveTab] = useState("info");
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [profileLoading, setProfileLoading] = useState(true);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [error, setError] = useState("");
-  const [profileData, setProfileData] = useState(() => buildProfileData(user));
-  const [formData, setFormData] = useState(() => buildProfileData(user));
+
+  const [profileData, setProfileData] = useState({
+    name: user?.name || user?.username || "User",
+    email: user?.email || "user@example.com",
+    phone: user?.phone || "+7 777 123 4567",
+    city: user?.city || "Astana",
+    bio: user?.bio || "",
+    avatar: user?.avatar || null,
+  });
+
+  const [formData, setFormData] = useState({ ...profileData });
 
   const [passwords, setPasswords] = useState({
     current: "",
@@ -47,111 +33,40 @@ export default function Profile() {
   const [passwordError, setPasswordError] = useState("");
   const [passwordSuccess, setPasswordSuccess] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-
-    async function loadProfile() {
-      setProfileLoading(true);
-
-      try {
-        const organization = normalizeOrganization(
-          await authApi.getOrganization()
-        );
-        const nextProfile = buildProfileData(user, organization);
-
-        if (!active) return;
-
-        setProfileData(nextProfile);
-        setFormData(nextProfile);
-        setError("");
-      } catch (loadError) {
-        if (!active) return;
-
-        const fallbackProfile = buildProfileData(user);
-        setProfileData(fallbackProfile);
-        setFormData(fallbackProfile);
-        console.warn("Load profile error:", loadError);
-      } finally {
-        if (active) {
-          setProfileLoading(false);
-        }
-      }
-    }
-
-    loadProfile();
-
-    return () => {
-      active = false;
-    };
-  }, [user]);
-
   const handleChange = useCallback((e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     setError("");
   }, []);
 
-  const validatePhone = (phone) => {
-    const regex = /^\+?[\d\s\-()]{10,}$/;
-    return regex.test(phone);
-  };
+  const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const validatePhone = (phone) => /^\+?[\d\s\-()]{10,}$/.test(phone);
 
   const handleSaveProfile = async () => {
-    const trimmedName = formData.name.trim();
-    const trimmedPhone = formData.phone.trim();
-    const trimmedCity = formData.city.trim();
-    const trimmedBio = formData.bio.trim();
-
     setError("");
 
-    if (!trimmedName) {
-      setError("Имя не может быть пустым");
+    if (!formData.name.trim()) {
+      setError(t("profile.errorNameEmpty"));
       return;
     }
-
-    if (trimmedPhone && !validatePhone(trimmedPhone)) {
-      setError("Некорректный номер телефона");
+    if (!validateEmail(formData.email)) {
+      setError(t("profile.errorEmail"));
+      return;
+    }
+    if (formData.phone && !validatePhone(formData.phone)) {
+      setError(t("profile.errorPhone"));
       return;
     }
 
     setLoading(true);
-
     try {
-      const organization = normalizeOrganization(
-        await authApi.updateOrganization({
-          phone: trimmedPhone,
-          city: trimmedCity,
-        })
-      );
-
-      const nextProfile = {
-        ...formData,
-        name: trimmedName,
-        phone: organization?.phone ?? trimmedPhone,
-        city: organization?.city ?? trimmedCity,
-        email: organization?.email || profileData.email || formData.email,
-        bio: trimmedBio,
-      };
-
-      setProfileData(nextProfile);
-      setFormData(nextProfile);
-      updateUser({
-        ...(user || {}),
-        name: nextProfile.name,
-        email: nextProfile.email,
-        phone: nextProfile.phone,
-        city: nextProfile.city,
-        bio: nextProfile.bio,
-        avatar: nextProfile.avatar,
-      });
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      setProfileData({ ...formData });
       setEditing(false);
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
-    } catch (saveError) {
-      console.error("Save profile error:", saveError);
-      setError(
-        saveError?.message || "Ошибка при сохранении профиля. Попробуйте позже."
-      );
+    } catch (err) {
+      setError(t("profile.errorSave"));
     } finally {
       setLoading(false);
     }
@@ -179,14 +94,13 @@ export default function Profile() {
     }
 
     setLoading(true);
-
     try {
       await new Promise((resolve) => setTimeout(resolve, 1000));
       setPasswords({ current: "", new: "", confirm: "" });
       setPasswordSuccess(true);
       setTimeout(() => setPasswordSuccess(false), 3000);
-    } catch (passwordChangeError) {
-      setPasswordError("Ошибка при смене пароля. Попробуйте позже.");
+    } catch (err) {
+      setPasswordError(t("profile.passwordErrorSave"));
     } finally {
       setLoading(false);
     }
@@ -204,19 +118,10 @@ export default function Profile() {
     setError("");
   };
 
-  if (profileLoading) {
-    return (
-      <div className="profile-wrapper" role="main">
-        <div className="profile-container">
-          <div className="profile-card" data-reveal>
-            <div className="tab-content">
-              <div className="section-description">Загрузка профиля...</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const tabs = [
+    { id: "info", label: t("profile.tabInfo") },
+    { id: "security", label: t("profile.tabSecurity") },
+  ];
 
   return (
     <div className="profile-wrapper" role="main">
@@ -229,8 +134,8 @@ export default function Profile() {
               </div>
             </div>
             <div className="profile-identity">
-              <h1 className="profile-title">{profileData.name || "Профиль"}</h1>
-              <p className="profile-subtitle">{profileData.email || "—"}</p>
+              <h1 className="profile-title">{profileData.name}</h1>
+              <p className="profile-subtitle">{profileData.email}</p>
             </div>
           </div>
 
@@ -250,7 +155,7 @@ export default function Profile() {
 
           {saveSuccess && (
             <div className="alert alert-success" role="status">
-              <span>Профиль успешно обновлен</span>
+              <span>{t("profile.successMsg")}</span>
             </div>
           )}
 
@@ -260,6 +165,7 @@ export default function Profile() {
             </div>
           )}
 
+          {/* INFO TAB */}
           {activeTab === "info" && (
             <div className="tab-content">
               <div className="profile-grid">
@@ -285,7 +191,7 @@ export default function Profile() {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    disabled
+                    disabled={!editing}
                     className="profile-input"
                     aria-label={t("profile.fieldEmail")}
                   />
@@ -341,7 +247,7 @@ export default function Profile() {
                     className="button button-primary"
                     onClick={() => setEditing(true)}
                   >
-                    <span>Редактировать</span>
+                    <span>{t("profile.editBtn")}</span>
                   </button>
                 ) : (
                   <>
@@ -350,7 +256,11 @@ export default function Profile() {
                       onClick={handleSaveProfile}
                       disabled={loading}
                     >
-                      {loading ? <span>Сохраняю...</span> : <span>Сохранить</span>}
+                      <span>
+                        {loading
+                          ? t("profile.savingBtn")
+                          : t("profile.saveBtn")}
+                      </span>
                     </button>
                     <button
                       className="button button-secondary"
@@ -365,17 +275,16 @@ export default function Profile() {
             </div>
           )}
 
+          {/* SECURITY TAB */}
           {activeTab === "security" && (
             <div className="tab-content">
               <div className="security-section">
-                <h2 className="section-title">Смена пароля</h2>
-                <p className="section-description">
-                  Используйте надежный пароль из букв, цифр и символов
-                </p>
+                <h2 className="section-title">{t("profile.securityTitle")}</h2>
+                <p className="section-description">{t("profile.securityDesc")}</p>
 
                 {passwordSuccess && (
                   <div className="alert alert-success" role="status">
-                    <span>Пароль успешно изменен</span>
+                    <span>{t("profile.passwordSuccessMsg")}</span>
                   </div>
                 )}
 
