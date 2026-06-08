@@ -6,7 +6,7 @@ services:
       - "3000:80"
     restart: unless-stopped
     environment:
-      - REACT_APP_PORTAL_API_URL=${REACT_APP_PORTAL_API_URL}
+      - REACT_APP_PORTAL_API_URL=http://localhost:8000
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:80"]
       interval: 30s
