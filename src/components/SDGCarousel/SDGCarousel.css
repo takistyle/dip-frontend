@@ -1,0 +1,529 @@
+.sdg-carousel {
+  width: 100%;
+  padding: 120px 0;
+  background: linear-gradient(135deg, #f8f9fb 0%, #fff5e6 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.carousel-title {
+  font-size: 64px;
+  font-weight: 850;
+  text-align: center;
+  color: var(--text-dark);
+  margin: 0 auto 80px;
+  max-width: 920px;
+  letter-spacing: -1px;
+  text-transform: uppercase;
+}
+
+.carousel-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  position: relative;
+  margin-bottom: 60px;
+  perspective: 1200px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.carousel-track {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+  max-width: 1200px;
+  position: relative;
+  perspective: 1200px;
+  height: 380px;
+  box-sizing: border-box;
+  padding: 0 20px;
+}
+
+.carousel-card {
+  transition: all 0.8s cubic-bezier(0.15, 0.5, 0.3, 1);
+  position: absolute;
+  width: 300px;
+  height: 100%;
+}
+
+.carousel-card-prev {
+  opacity: 0.5;
+  transform: translateX(-280px) scale(0.7);
+  filter: blur(3px);
+  z-index: 1;
+}
+
+.carousel-card-center {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+  filter: blur(0);
+  z-index: 10;
+  width: 420px;
+}
+
+.carousel-card-next {
+  opacity: 0.5;
+  transform: translateX(280px) scale(0.7);
+  filter: blur(3px);
+  z-index: 1;
+}
+
+.goal-card {
+  background: white;
+  border-radius: 20px;
+  padding: 35px 25px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(21, 41, 82, 0.12);
+  border: 3px solid;
+  transition: all 0.8s cubic-bezier(0.15, 0.5, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 240px;
+}
+
+.goal-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background: currentColor;
+  transition: all 0.8s ease;
+}
+
+.goal-card-active {
+  min-height: 360px;
+  padding: 50px 35px;
+  box-shadow: 0 30px 80px rgba(21, 41, 82, 0.18);
+}
+
+.goal-card-active::before {
+  height: 10px;
+}
+
+/* SDG Colors */
+.goal-1 { color: #e5243b; border-color: #e5243b; }
+.goal-2 { color: #dda63b; border-color: #dda63b; }
+.goal-3 { color: #4c9f38; border-color: #4c9f38; }
+.goal-4 { color: #c6192b; border-color: #c6192b; }
+.goal-5 { color: #dd3e37; border-color: #dd3e37; }
+.goal-6 { color: #26bde2; border-color: #26bde2; }
+.goal-7 { color: #fccc0a; border-color: #fccc0a; }
+.goal-8 { color: #a21e48; border-color: #a21e48; }
+.goal-9 { color: #f26522; border-color: #f26522; }
+.goal-10 { color: #dd1c3b; border-color: #dd1c3b; }
+.goal-11 { color: #fd6925; border-color: #fd6925; }
+.goal-12 { color: #bf8b2e; border-color: #bf8b2e; }
+.goal-13 { color: #407d52; border-color: #407d52; }
+.goal-14 { color: #0a97d9; border-color: #0a97d9; }
+.goal-15 { color: #56c596; border-color: #56c596; }
+.goal-16 { color: #00689d; border-color: #00689d; }
+.goal-17 { color: #162d3d; border-color: #162d3d; }
+
+.goal-number {
+  font-size: 56px;
+  font-weight: 900;
+  color: currentColor;
+  margin-bottom: 12px;
+  opacity: 0.85;
+  line-height: 1;
+}
+
+.carousel-card-active .goal-number {
+  font-size: 72px;
+}
+
+.goal-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-dark);
+  margin: 0 0 10px;
+  line-height: 1.3;
+}
+
+.carousel-card-active .goal-title {
+  font-size: 28px;
+  margin-bottom: 20px;
+}
+
+.goal-description {
+  font-size: 14px;
+  color: var(--text-light);
+  line-height: 1.5;
+  margin: 10px 0 0;
+  opacity: 0;
+  transition: opacity 0.8s ease 0.2s;
+  visibility: hidden;
+}
+
+.goal-card-active .goal-description {
+  opacity: 1;
+  visibility: visible;
+  font-size: 15px;
+}
+
+.carousel-arrow {
+  background: white;
+  border: 2px solid var(--blue-kz);
+  color: var(--blue-kz);
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  font-size: 32px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.carousel-arrow:hover {
+  background: var(--blue-kz);
+  color: white;
+  transform: scale(1.1);
+}
+
+.carousel-arrow:active {
+  transform: scale(0.95);
+}
+
+.carousel-dots {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 30px;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(43, 123, 186, 0.3);
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  padding: 0;
+}
+
+.dot:hover {
+  background: rgba(43, 123, 186, 0.6);
+  transform: scale(1.2);
+}
+
+.dot.active {
+  background: var(--blue-kz);
+  transform: scale(1.3);
+}
+
+.carousel-counter {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.carousel-counter .current {
+  color: var(--blue-kz);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.carousel-counter .separator {
+  color: var(--text-light);
+  opacity: 0.5;
+}
+
+.carousel-counter .total {
+  color: var(--text-light);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1024px) {
+  .sdg-carousel {
+    padding: 100px 20px;
+  }
+
+  .carousel-title {
+    font-size: 48px;
+    margin-bottom: 60px;
+  }
+
+  .carousel-wrapper {
+    gap: 15px;
+    margin-bottom: 50px;
+  }
+
+  .carousel-track {
+    gap: 15px;
+    height: 350px;
+  }
+
+  .carousel-card-prev {
+    display: none;
+  }
+
+  .carousel-card-next {
+    display: none;
+  }
+
+  .carousel-card-center {
+    flex: 0 0 100%;
+    position: relative;
+    transform: none;
+  }
+
+  .goal-card {
+    min-height: 280px;
+    padding: 40px 30px;
+  }
+
+  .goal-card-active {
+    min-height: 320px;
+    padding: 40px 30px;
+  }
+
+  .goal-number {
+    font-size: 56px;
+  }
+
+  .carousel-card-active .goal-number {
+    font-size: 68px;
+  }
+
+  .goal-title {
+    font-size: 24px;
+  }
+
+  .carousel-card-active .goal-title {
+    font-size: 28px;
+  }
+
+  .goal-description {
+    font-size: 15px;
+  }
+
+  .goal-card-active .goal-description {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .sdg-carousel {
+    padding: 80px 20px;
+  }
+
+  .carousel-title {
+    font-size: 36px;
+    margin-bottom: 50px;
+  }
+
+  .carousel-wrapper {
+    gap: 10px;
+    margin-bottom: 40px;
+  }
+
+  .carousel-track {
+    gap: 10px;
+    height: 300px;
+    width: 100%;
+  }
+
+  .carousel-card {
+    width: 100%;
+  }
+
+  .carousel-card-prev {
+    display: none;
+  }
+
+  .carousel-card-next {
+    display: none;
+  }
+
+  .carousel-card-center {
+    width: 100%;
+    position: relative;
+    transform: none;
+  }
+
+  .goal-card {
+    min-height: 260px;
+    padding: 30px 25px;
+    border-radius: 16px;
+  }
+
+  .goal-card-active {
+    min-height: 260px;
+    padding: 30px 25px;
+  }
+
+  .goal-number {
+    font-size: 48px;
+  }
+
+  .carousel-card-active .goal-number {
+    font-size: 48px;
+  }
+
+  .goal-title {
+    font-size: 20px;
+  }
+
+  .carousel-card-active .goal-title {
+    font-size: 20px;
+    margin-bottom: 15px;
+  }
+
+  .goal-description {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .goal-card-active .goal-description {
+    font-size: 13px;
+    visibility: visible;
+  }
+
+  .carousel-arrow {
+    width: 44px;
+    height: 44px;
+    font-size: 24px;
+  }
+
+  .carousel-counter {
+    font-size: 16px;
+    gap: 6px;
+  }
+
+  .carousel-counter .current,
+  .carousel-counter .total {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .sdg-carousel {
+    padding: 60px 15px;
+  }
+
+  .carousel-title {
+    font-size: 28px;
+    margin-bottom: 40px;
+    letter-spacing: 0px;
+  }
+
+  .carousel-wrapper {
+    gap: 8px;
+    margin-bottom: 30px;
+  }
+
+  .carousel-track {
+    gap: 8px;
+    height: 240px;
+    width: 100%;
+  }
+
+  .carousel-card {
+    width: 100%;
+    position: relative;
+  }
+
+  .carousel-card-prev {
+    display: none;
+  }
+
+  .carousel-card-next {
+    display: none;
+  }
+
+  .carousel-card-center {
+    width: 100%;
+    position: relative;
+    transform: none;
+  }
+
+  .goal-card {
+    padding: 25px 18px;
+    min-height: 220px;
+    border-radius: 12px;
+  }
+
+  .goal-card-active {
+    padding: 25px 18px;
+    min-height: 220px;
+  }
+
+  .goal-number {
+    font-size: 36px;
+    margin-bottom: 8px;
+  }
+
+  .carousel-card-active .goal-number {
+    font-size: 36px;
+  }
+
+  .goal-title {
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+
+  .carousel-card-active .goal-title {
+    font-size: 16px;
+    margin-bottom: 10px;
+  }
+
+  .goal-description {
+    font-size: 12px;
+    line-height: 1.3;
+    margin: 0;
+  }
+
+  .goal-card-active .goal-description {
+    font-size: 12px;
+    visibility: visible;
+  }
+
+  .carousel-arrow {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+
+  .carousel-arrow-prev,
+  .carousel-arrow-next {
+    padding: 0;
+  }
+
+  .carousel-counter {
+    font-size: 14px;
+    gap: 4px;
+  }
+
+  .carousel-counter .current,
+  .carousel-counter .total {
+    font-size: 16px;
+  }
+
+  .carousel-counter .separator {
+    opacity: 0.7;
+  }
+}

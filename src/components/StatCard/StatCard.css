@@ -1,0 +1,126 @@
+.stat-card-flip {
+  perspective: 1000px;
+  cursor: pointer;
+  height: 100%;
+  min-height: 260px;
+}
+
+.stat-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.6s cubic-bezier(0.15, 0.5, 0.3, 1);
+  transform-style: preserve-3d;
+}
+
+.stat-card-inner.flipped {
+  transform: rotateY(180deg);
+}
+
+.stat-card-front,
+.stat-card-back {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 42px 36px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid rgba(37, 78, 123, 0.08);
+  text-align: center;
+  transition: all 0.5s ease;
+}
+
+.stat-card-front {
+  z-index: 2;
+}
+
+.stat-card-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(135deg, rgba(43, 123, 186, 0.95), rgba(43, 123, 186, 0.85));
+  border-color: rgba(43, 123, 186, 0.3);
+  z-index: 1;
+}
+
+.stat-card-flip:hover .stat-card-front,
+.stat-card-flip:hover .stat-card-back {
+  box-shadow: 0 24px 60px rgba(21, 41, 82, 0.15);
+  border-color: rgba(43, 123, 186, 0.25);
+}
+
+.stat-number {
+  font-size: 72px;
+  font-weight: 900;
+  color: var(--blue-kz);
+  line-height: 1;
+  margin-bottom: 16px;
+}
+
+.stat-label {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-dark);
+  letter-spacing: 0.5px;
+  margin: 0;
+}
+
+.stat-accent {
+  width: 40px;
+  height: 3px;
+  background: var(--blue-kz);
+  border-radius: 2px;
+  margin-top: 16px;
+}
+
+.stat-description {
+  font-size: 16px;
+  font-weight: 500;
+  color: white;
+  line-height: 1.6;
+  margin: 0;
+  letter-spacing: 0.3px;
+}
+
+@media (max-width: 768px) {
+  .stat-card-front,
+  .stat-card-back {
+    padding: 36px 28px;
+    min-height: 220px;
+  }
+
+  .stat-number {
+    font-size: 56px;
+  }
+
+  .stat-label {
+    font-size: 14px;
+  }
+
+  .stat-description {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .stat-card-front,
+  .stat-card-back {
+    padding: 28px 20px;
+    min-height: 180px;
+  }
+
+  .stat-number {
+    font-size: 44px;
+  }
+
+  .stat-label {
+    font-size: 12px;
+  }
+
+  .stat-description {
+    font-size: 13px;
+  }
+}

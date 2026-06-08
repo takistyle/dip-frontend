@@ -1,4 +1,9 @@
+<<<<<<< HEAD
 const PORTAL_API_URL = "__PORTAL_API_URL__";
+=======
+const PORTAL_API_URL =
+  process.env.REACT_APP_PORTAL_API_URL || "http://0.0.0.0:8000";
+>>>>>>> e1fb0658647345a26faff63d32c90a65ade6c6f4
 
 function getToken() {
   return (
