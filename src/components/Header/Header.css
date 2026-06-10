@@ -99,7 +99,7 @@
   position: relative;
 }
 
-..lang-select {
+.lang-select {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.12));
   border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 22px;
@@ -134,7 +134,7 @@
 
 .lang-switcher {
   position: relative;
-  min-width: 150px;
+  min-width: 90px;
 }
 
 .lang-button {
@@ -216,8 +216,33 @@
   display: block;
 }
 
+.hamburger-menu {
+  width: 32px;
+  height: 32px;
+  position: relative;
+}
+
+.hamburger-line {
+  position: absolute;
+  width: 24px;
+  left: 4px;
+}
+
+.hamburger-line:nth-child(1) {
+  top: 8px;
+}
+
+.hamburger-line:nth-child(2) {
+  top: 14px;
+}
+
+.hamburger-line:nth-child(3) {
+  top: 20px;
+}
+
 .hamburger-line.open:nth-child(1) {
-  transform: rotate(45deg) translate(10px, 10px);
+  top: 14px;
+  transform: rotate(45deg);
 }
 
 .hamburger-line.open:nth-child(2) {
@@ -225,7 +250,8 @@
 }
 
 .hamburger-line.open:nth-child(3) {
-  transform: rotate(-45deg) translate(7px, -7px);
+  top: 14px;
+  transform: rotate(-45deg);
 }
 
 @media (max-width: 768px) {
@@ -235,7 +261,7 @@
 
   .main-nav {
     position: absolute;
-    top: 70px;
+    top: 50px;
     left: 0;
     right: 0;
     flex-direction: column;
@@ -369,8 +395,8 @@
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  height: 40px;
-  min-width: 80px;
+  height: 38px;
+  min-width: 100px;
 }
 
 .btn.login:hover {
@@ -526,7 +552,7 @@
   }
 
   .main-nav a {
-    font-size: 11px;
+    font-size: 20px;
     padding: 15px 0;
     height: 50px;
   }
@@ -534,7 +560,7 @@
   .btn.login,
   .btn.register {
     padding: 6px 12px;
-    font-size: 11px;
+    font-size: 14px;
     height: 32px;
   }
 
