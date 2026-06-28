@@ -463,8 +463,8 @@ export default function Admin() {
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map((item) => (
-                    <tr key={item.id}>
+                  {users.map((item, index) => (
+                    <tr key={`${item.source || "user"}-${item.id}-${item.username || index}`}>
                       <td>{item.id}</td>
                       <td>{item.username}</td>
                       <td>{item.email}</td>
@@ -683,8 +683,8 @@ export default function Admin() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredQuestions.map((item) => (
-                    <tr key={item.id}>
+                  {filteredQuestions.map((item, index) => (
+                    <tr key={`${item.type || "question"}-${item.id}-${index}`}>
                       <td>{item.id}</td>
                       <td>{item.type}</td>
                       <td>{getTextByLang(item, currentLang)}</td>
