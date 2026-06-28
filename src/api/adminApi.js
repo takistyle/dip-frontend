@@ -7,8 +7,6 @@ const ADMIN_GENERAL_QUESTION_API = `${AUTH_API}/portal/admin/questions/general/`
 const ADMIN_SDG_QUESTION_API = `${AUTH_API}/portal/admin/questions/sdg/`;
 
 const USERS_STORAGE_KEY = "admin_users_v2";
-const QUESTIONS_OVERRIDES_KEY = "admin_questions_overrides_v1";
-
 const SUPPORTED_LANGS = ["ru", "en", "kz"];
 
 const capabilities = {
@@ -26,7 +24,7 @@ const capabilities = {
     update: true,
     delete: false,
     reason:
-      "Structure changes are locked to keep SDG rules intact. Text/translation edits are backend-first with local fallback.",
+      "Structure changes are locked to keep SDG rules intact. Text/translation edits are saved in backend.",
   },
 };
 
@@ -49,22 +47,9 @@ function nextId(list) {
   return list.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
 }
 
-function readOverridesMap() {
-  try {
-    const raw = localStorage.getItem(QUESTIONS_OVERRIDES_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeOverridesMap(value) {
-  localStorage.setItem(QUESTIONS_OVERRIDES_KEY, JSON.stringify(value));
-}
-
 async function extractErrorDetails(response) {
+  const fallback = `Backend request failed (${response.status} ${response.statusText || "Error"})`;
+
   try {
     const data = await response.json();
     if (data?.error) return data.error;
@@ -75,12 +60,17 @@ async function extractErrorDetails(response) {
       if (Array.isArray(val) && val.length) return String(val[0]);
       if (typeof val === "string") return val;
     }
-    return JSON.stringify(data);
+    return JSON.stringify(data) || fallback;
   } catch {
     try {
-      return await response.text();
+      const text = await response.text();
+      if (!text) return fallback;
+      if (text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html")) {
+        return fallback;
+      }
+      return text;
     } catch {
-      return "";
+      return fallback;
     }
   }
 }
@@ -291,11 +281,12 @@ async function updateQuestionInBackend(parsedQuestion, payload) {
   });
 
   if (!response.ok) {
-    if (response.status === 404 || response.status === 405) {
-      return null;
-    }
-
     const detail = await extractErrorDetails(response);
+    if (response.status === 404) {
+      throw new Error(
+        "Admin question update endpoint was not found on backend. Check that admin_api is deployed and included in Django urls."
+      );
+    }
     throw new Error(detail || "Failed to update question in backend");
   }
 
@@ -411,33 +402,9 @@ async function loadQuestionsFromBackendWithTranslations() {
     });
   }
 
-  const overrides = readOverridesMap();
-  const merged = Array.from(byKey.values()).map((base) => {
-    const override = overrides[base.id];
-    if (!override) return base;
-
-    const next = {
-      ...base,
-      text: override.text ?? base.text,
-      texts: {
-        ...base.texts,
-        ...(override.texts || {}),
-      },
-      options: Array.isArray(base.options)
-        ? base.options.map((opt) => {
-            const patched =
-              Array.isArray(override.options) &&
-              override.options.find((item) => item.id === opt.id);
-            return patched ? { ...opt, text: patched.text ?? opt.text } : opt;
-          })
-        : [],
-    };
-
-    next.text = next.texts.ru || next.texts.en || next.texts.kz || next.text;
-    return next;
-  });
-
-  return merged.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  return Array.from(byKey.values()).sort((a, b) =>
+    String(a.id).localeCompare(String(b.id))
+  );
 }
 
 function getUsersShadow(currentUser) {
@@ -547,39 +514,11 @@ export const adminApi = {
 
     const parsedQuestion = parseQuestionId(questionId);
 
-    if (parsedQuestion) {
-      const backendUpdated = await updateQuestionInBackend(parsedQuestion, payload);
-
-      if (backendUpdated) {
-        return backendUpdated;
-      }
+    if (!parsedQuestion) {
+      throw new Error("Invalid question id");
     }
 
-    const overrides = readOverridesMap();
-    const safeOptions = Array.isArray(payload.options)
-      ? payload.options.map((opt) => ({
-          id: opt.id,
-          text: String(opt.text || ""),
-        }))
-      : [];
-
-    overrides[questionId] = {
-      text: String(payload.text || "").trim(),
-      texts: {
-        ru: String(payload.texts?.ru || "").trim(),
-        en: String(payload.texts?.en || "").trim(),
-        kz: String(payload.texts?.kz || "").trim(),
-      },
-      options: safeOptions,
-      updatedAt: new Date().toISOString(),
-    };
-
-    writeOverridesMap(overrides);
-
-    return {
-      id: questionId,
-      ...payload,
-    };
+    return updateQuestionInBackend(parsedQuestion, payload);
   },
 
   async deleteQuestion() {
@@ -587,7 +526,6 @@ export const adminApi = {
   },
 
   async resetQuestionOverrides() {
-    localStorage.removeItem(QUESTIONS_OVERRIDES_KEY);
     return true;
   },
 };

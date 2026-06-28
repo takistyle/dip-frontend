@@ -157,29 +157,10 @@ export default function Admin() {
   const currentLang = (i18n.language || "ru").slice(0, 2);
   const ui = DICT[currentLang] || DICT.ru;
   const caps = adminApi.getCapabilities();
-  const resetOverridesLabel =
-    currentLang === "ru"
-      ? "Сбросить локальные правки"
-      : currentLang === "kz"
-      ? "Жергілікті түзетулерді өшіру"
-      : "Reset local edits";
-  const resetOverridesConfirm =
-    currentLang === "ru"
-      ? "Сбросить все локальные правки вопросов и загрузить чистые данные с backend?"
-      : currentLang === "kz"
-      ? "Сұрақтар бойынша барлық жергілікті түзетулерді өшіріп, backend-тен таза деректерді жүктейсіз бе?"
-      : "Reset all local question edits and reload clean backend data?";
-  const resetOverridesError =
-    currentLang === "ru"
-      ? "Не удалось сбросить локальные правки"
-      : currentLang === "kz"
-      ? "Жергілікті түзетулерді өшіру мүмкін болмады"
-      : "Failed to reset local edits";
 
   const [tab, setTab] = useState("users");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [questionActionLoading, setQuestionActionLoading] = useState(false);
 
   const [users, setUsers] = useState([]);
   const [questions, setQuestions] = useState([]);
@@ -386,22 +367,6 @@ export default function Admin() {
     await adminApi.deleteQuestion(questionId);
     setQuestions((prev) => prev.filter((item) => item.id !== questionId));
     if (editingQuestionId === questionId) resetQuestionForm();
-  };
-
-  const onResetQuestionOverrides = async () => {
-    if (!window.confirm(resetOverridesConfirm)) return;
-    setError("");
-    setQuestionActionLoading(true);
-    try {
-      await adminApi.resetQuestionOverrides();
-      const questionsData = await adminApi.getQuestions();
-      setQuestions(questionsData);
-      resetQuestionForm();
-    } catch (err) {
-      setError(err?.message || resetOverridesError);
-    } finally {
-      setQuestionActionLoading(false);
-    }
   };
 
   if (loading) {
@@ -651,7 +616,7 @@ export default function Admin() {
               {questionForm.options.length > 0 && (
                 <div className="options-list">
                   {questionForm.options.map((option, index) => (
-                    <div className="option-item" key={option.id}>
+                    <div className="option-item" key={`${editingQuestionId || "new"}-${option.id}-${index}`}>
                       <span>{index + 1}.</span>
                       <input
                         type="text"
@@ -693,14 +658,6 @@ export default function Admin() {
             <div className="card-head">
               <h2>{ui.list}</h2>
               <div className="card-controls">
-                <button
-                  type="button"
-                  className="secondary reset-overrides-btn"
-                  onClick={onResetQuestionOverrides}
-                  disabled={questionActionLoading}
-                >
-                  {questionActionLoading ? "..." : resetOverridesLabel}
-                </button>
                 <select
                   value={questionFilter}
                   onChange={(e) => setQuestionFilter(e.target.value)}
