@@ -44,7 +44,9 @@ export default function ConfirmEmailPage() {
 
         {status === "success" && (
           <>
-            <div className="confirm-email-icon success">✓</div>
+            <div className="confirm-email-icon success" aria-hidden="true">
+              OK
+            </div>
             <h1>{t("confirmEmail.successTitle")}</h1>
             <p>{message}</p>
             <Link to="/login" className="confirm-email-button">
@@ -55,7 +57,9 @@ export default function ConfirmEmailPage() {
 
         {status === "error" && (
           <>
-            <div className="confirm-email-icon error">!</div>
+            <div className="confirm-email-icon error" aria-hidden="true">
+              !
+            </div>
             <h1>{t("confirmEmail.errorTitle")}</h1>
             <p>{message}</p>
             <Link to="/register" className="confirm-email-button">

@@ -23,7 +23,8 @@ export default function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/portal/confirm-email/:uidb64/:token/" element={<ConfirmEmailPage />}/>
+        <Route path="/portal/confirm-email/:uidb64/:token" element={<ConfirmEmailPage />} />
+        <Route path="/portal/confirm-email/:uidb64/:token/" element={<ConfirmEmailPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/portal/reset-password/:uidb64/:token/" element={<NewPasswordPage />} />
 

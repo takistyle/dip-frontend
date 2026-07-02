@@ -1,4 +1,11 @@
-const AUTH_API = process.env.REACT_APP_AUTH_API_URL || "http://localhost:8000";
+const RUNTIME_PORTAL_API_URL = "__PORTAL_API_URL__";
+
+const AUTH_API =
+  RUNTIME_PORTAL_API_URL !== "__PORTAL_API_URL__"
+    ? RUNTIME_PORTAL_API_URL
+    : process.env.REACT_APP_AUTH_API_URL ||
+      process.env.REACT_APP_PORTAL_API_URL ||
+      "http://localhost:8000";
 const GENERAL_QUESTIONS_API = `${AUTH_API}/portal/general-questions/`;
 const SDG_QUESTIONS_API = `${AUTH_API}/portal/sdg-questions/`;
 const REGISTER_API = `${AUTH_API}/portal/register/`;

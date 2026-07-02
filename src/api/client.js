@@ -1,5 +1,11 @@
+const RUNTIME_PORTAL_API_URL = "__PORTAL_API_URL__";
+
 const AUTH_API =
-  process.env.REACT_APP_AUTH_API_URL || "http://localhost:8000";
+  RUNTIME_PORTAL_API_URL !== "__PORTAL_API_URL__"
+    ? RUNTIME_PORTAL_API_URL
+    : process.env.REACT_APP_AUTH_API_URL ||
+      process.env.REACT_APP_PORTAL_API_URL ||
+      "http://localhost:8000";
 
 function getToken() {
   return (
